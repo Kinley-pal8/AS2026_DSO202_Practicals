@@ -1,0 +1,49 @@
+# =============================================================================
+# File       : manifests/03-pv-static.yaml
+# Practical  : DSO202 Practical 2
+# Apply with : kubectl apply -f manifests/03-pv-static.yaml
+# Scope      : cluster-scoped. No 'namespace:' field belongs on this object.
+# =============================================================================
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-web-static
+  labels:
+    dso202/practical: "02"
+    dso202/managed-by: declarative
+spec:
+  capacity:
+    storage: 1Gi
+  # RWO: one NODE, not one Pod, may mount this volume at a time (section 3.1).
+  accessModes:
+    - ReadWriteOnce
+
+  # 'manual' names no real StorageClass object (Stage 2, Step 4 proves this
+  # with 'kubectl get storageclass manual' returning NotFound). It exists
+  # only as a matching label between this PV and the claim in Listing 6.
+  storageClassName: manual
+
+  # An administrator created this volume by hand, so an administrator, not a
+  # provisioner, decides its fate when the claim is deleted. Retain is kept
+  # even though this is 'manual' storage, so that Stage 2.4 can demonstrate
+  # the Released phase.
+  persistentVolumeReclaimPolicy: Retain
+
+  hostPath:
+    # A subdirectory of the mount created by cluster/kind-cluster.yaml's
+    # extraMounts entry, itself backed by /tmp/dso202-p2-storage on the host.
+    path: /mnt/dso202-static/pv-web-static
+    type: DirectoryOrCreate
+
+  # The directory in hostPath physically exists on exactly one node, so the
+  # PV must refuse to be mounted anywhere else. Without this, the scheduler
+  # could place the consuming Pod on worker-node-2 or the control-plane node,
+  # where /mnt/dso202-static/pv-web-static does not exist.
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: dso202/node-index
+              operator: In
+              values:
+                - "1"

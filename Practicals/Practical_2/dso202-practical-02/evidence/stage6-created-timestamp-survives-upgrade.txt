@@ -1,0 +1,6 @@
+$ kubectl exec client -- wget -qO- http://webnote-0.webnote.dso202-practical-02.svc.cluster.local
+<h2>webnote-0</h2>
+created: 2026-09-07T16:11:07Z on worker-node-1
+started: 2026-09-07T16:11:07Z on worker-node-1
+note added by hand in Stage 5
+started: 2026-09-07T16:23:52Z on worker-node-1

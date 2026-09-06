@@ -1,0 +1,8 @@
+$ kind get clusters
+
+$ mkdir -p /tmp/dso202-p2-storage && ls -ld /tmp/dso202-p2-storage
+drwxrwxr-x 2 kp kp 40 Sep  7 22:05 /tmp/dso202-p2-storage
+
+$ df -h /var/lib/docker 2>/dev/null || df -h /
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p8  187G   22G  156G  13% /

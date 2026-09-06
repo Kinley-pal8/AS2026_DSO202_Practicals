@@ -1,0 +1,14 @@
+$ kubectl apply -f manifests/06-pvc-dynamic.yaml
+persistentvolumeclaim/dynamic-data created
+
+$ kubectl get pvc dynamic-data
+NAME           STATUS    VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+dynamic-data   Pending                                      standard       <unset>                 0s
+
+$ kubectl describe pvc dynamic-data | tail -n 6
+VolumeMode:    Filesystem
+Used By:       <none>
+Events:
+  Type    Reason                Age   From                         Message
+  ----    ------                ----  ----                         -------
+  Normal  WaitForFirstConsumer  0s    persistentvolume-controller  waiting for first consumer to be created before binding

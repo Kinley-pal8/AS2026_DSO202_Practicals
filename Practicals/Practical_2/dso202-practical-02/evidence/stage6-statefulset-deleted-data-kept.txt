@@ -1,0 +1,11 @@
+$ kubectl delete statefulset webnote
+statefulset.apps "webnote" deleted from dso202-practical-02 namespace
+
+$ kubectl get pods -l app=webnote
+NAME        READY   STATUS        RESTARTS   AGE
+webnote-0   1/1     Terminating   0          13s
+webnote-1   1/1     Terminating   0          15s
+webnote-2   1/1     Terminating   0          54s
+
+$ kubectl get pvc -l app=webnote --no-headers | wc -l
+4

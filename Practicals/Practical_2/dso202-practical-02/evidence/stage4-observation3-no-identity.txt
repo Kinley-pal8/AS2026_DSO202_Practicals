@@ -1,0 +1,19 @@
+$ kubectl delete pod -l app=shared-writer --field-selector status.phase=Running --wait=false
+pod "shared-writer-7fd8f666d5-jddd9" deleted from dso202-practical-02 namespace
+pod "shared-writer-7fd8f666d5-n99qw" deleted from dso202-practical-02 namespace
+pod "shared-writer-7fd8f666d5-tnrsx" deleted from dso202-practical-02 namespace
+sleeping 15s...
+
+$ kubectl get pods -l app=shared-writer -o custom-columns=NAME:.metadata.name
+NAME
+shared-writer-7fd8f666d5-6f268
+shared-writer-7fd8f666d5-c78cw
+shared-writer-7fd8f666d5-j25q9
+shared-writer-7fd8f666d5-jddd9
+shared-writer-7fd8f666d5-n99qw
+shared-writer-7fd8f666d5-tnrsx
+$ kubectl get pods -l app=shared-writer -o custom-columns=NAME:.metadata.name
+NAME
+shared-writer-7fd8f666d5-6f268
+shared-writer-7fd8f666d5-c78cw
+shared-writer-7fd8f666d5-j25q9

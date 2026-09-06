@@ -1,0 +1,2 @@
+$ docker exec dso202-p2-worker ls -ld /mnt/dso202-static
+drwxrwxr-x 2 1000 1000 40 Sep  7 16:05 /mnt/dso202-static

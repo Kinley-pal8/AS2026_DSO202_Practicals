@@ -1,0 +1,13 @@
+$ kubectl apply -f manifests/03-pv-static.yaml
+persistentvolume/pv-web-static created
+
+$ kubectl get pv
+NAME            CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS      CLAIM   STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
+pv-web-static   1Gi        RWO            Retain           Available           manual         <unset>                          0s
+
+$ kubectl get pv pv-web-static -o jsonpath='{.spec.hostPath.path}{"
+"}'
+/mnt/dso202-static/pv-web-static
+$ kubectl get pv pv-web-static -o jsonpath='{.spec.nodeAffinity}{"
+"}'
+{"required":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"dso202/node-index","operator":"In","values":["1"]}]}]}}

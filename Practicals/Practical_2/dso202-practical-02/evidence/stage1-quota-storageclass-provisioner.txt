@@ -1,0 +1,33 @@
+$ kubectl describe resourcequota dso202-p2-quota
+Name:                                                             dso202-p2-quota
+Namespace:                                                        dso202-practical-02
+Resource                                                          Used  Hard
+--------                                                          ----  ----
+dso202-retain.storageclass.storage.k8s.io/persistentvolumeclaims  0     4
+limits.cpu                                                        0     4
+limits.memory                                                     0     6Gi
+persistentvolumeclaims                                            0     12
+pods                                                              0     20
+requests.cpu                                                      0     2
+requests.memory                                                   0     4Gi
+requests.storage                                                  0     20Gi
+standard.storageclass.storage.k8s.io/requests.storage             0     12Gi
+
+$ kubectl get storageclass
+NAME                 PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
+dso202-retain        rancher.io/local-path   Retain          WaitForFirstConsumer   false                  5s
+standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  34s
+
+$ kubectl -n local-path-storage get pods
+NAME                                      READY   STATUS    RESTARTS   AGE
+local-path-provisioner-855c7b7774-b2d4l   1/1     Running   0          28s
+
+$ kubectl -n local-path-storage get configmap local-path-config -o jsonpath='{.data.config\.json}'
+{
+        "nodePathMap":[
+        {
+                "node":"DEFAULT_PATH_FOR_NON_LISTED_NODES",
+                "paths":["/var/local-path-provisioner"]
+        }
+        ]
+}

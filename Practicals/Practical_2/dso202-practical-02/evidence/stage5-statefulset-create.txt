@@ -1,0 +1,11 @@
+$ kubectl get pods -l app=webnote -o wide
+NAME        READY   STATUS    RESTARTS   AGE     IP            NODE            NOMINATED NODE   READINESS GATES
+webnote-0   1/1     Running   0          8m32s   10.244.1.17   worker-node-1   <none>           <none>
+webnote-1   1/1     Running   0          7m20s   10.244.2.3    worker-node-2   <none>           <none>
+webnote-2   1/1     Running   0          5m3s    10.244.1.19   worker-node-1   <none>           <none>
+
+$ kubectl get pvc -l app=webnote
+NAME                STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+content-webnote-0   Bound    pvc-3f23d70e-8d7a-487b-8e39-11c30b5eed2d   1Gi        RWO            standard       <unset>                 8m32s
+content-webnote-1   Bound    pvc-f0234ca2-7062-44a9-8607-8b8c1da427eb   1Gi        RWO            standard       <unset>                 7m20s
+content-webnote-2   Bound    pvc-6355d788-fed8-4f3e-9fd7-423652e94318   1Gi        RWO            standard       <unset>                 5m3s

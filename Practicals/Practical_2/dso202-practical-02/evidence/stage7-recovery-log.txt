@@ -1,0 +1,9 @@
+$ kubectl logs postgres-0 | head -n 8
+
+PostgreSQL Database directory appears to contain a database; Skipping initialization
+
+2026-09-07 16:25:16.432 UTC [1] LOG:  starting PostgreSQL 18.6 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+2026-09-07 16:25:16.432 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+2026-09-07 16:25:16.432 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+2026-09-07 16:25:16.435 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-09-07 16:25:16.439 UTC [39] LOG:  database system was shut down at 2026-09-07 16:25:15 UTC

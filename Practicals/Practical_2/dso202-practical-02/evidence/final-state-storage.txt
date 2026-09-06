@@ -1,0 +1,19 @@
+NAME                                                        CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                                   STORAGECLASS    VOLUMEATTRIBUTESCLASS   REASON   AGE     VOLUMEMODE
+persistentvolume/pv-web-static                              1Gi        RWO            Retain           Bound    dso202-practical-02/pvc-web-static      manual          <unset>                          17m     Filesystem
+persistentvolume/pvc-3f23d70e-8d7a-487b-8e39-11c30b5eed2d   1Gi        RWO            Delete           Bound    dso202-practical-02/content-webnote-0   standard        <unset>                          14m     Filesystem
+persistentvolume/pvc-6355d788-fed8-4f3e-9fd7-423652e94318   1Gi        RWO            Delete           Bound    dso202-practical-02/content-webnote-2   standard        <unset>                          11m     Filesystem
+persistentvolume/pvc-caa72724-38ce-4d8b-ba75-d66a29a15bb9   1Gi        RWO            Delete           Bound    dso202-practical-02/content-webnote-3   standard        <unset>                          3m34s   Filesystem
+persistentvolume/pvc-cf7534f6-61d1-45e2-9491-342ec1a79b7d   2Gi        RWO            Retain           Bound    dso202-practical-02/data-postgres-0     dso202-retain   <unset>                          53s     Filesystem
+persistentvolume/pvc-f0234ca2-7062-44a9-8607-8b8c1da427eb   1Gi        RWO            Delete           Bound    dso202-practical-02/content-webnote-1   standard        <unset>                          13m     Filesystem
+
+NAME                                      STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS    VOLUMEATTRIBUTESCLASS   AGE     VOLUMEMODE
+persistentvolumeclaim/content-webnote-0   Bound    pvc-3f23d70e-8d7a-487b-8e39-11c30b5eed2d   1Gi        RWO            standard        <unset>                 14m     Filesystem
+persistentvolumeclaim/content-webnote-1   Bound    pvc-f0234ca2-7062-44a9-8607-8b8c1da427eb   1Gi        RWO            standard        <unset>                 13m     Filesystem
+persistentvolumeclaim/content-webnote-2   Bound    pvc-6355d788-fed8-4f3e-9fd7-423652e94318   1Gi        RWO            standard        <unset>                 11m     Filesystem
+persistentvolumeclaim/content-webnote-3   Bound    pvc-caa72724-38ce-4d8b-ba75-d66a29a15bb9   1Gi        RWO            standard        <unset>                 3m36s   Filesystem
+persistentvolumeclaim/data-postgres-0     Bound    pvc-cf7534f6-61d1-45e2-9491-342ec1a79b7d   2Gi        RWO            dso202-retain   <unset>                 56s     Filesystem
+persistentvolumeclaim/pvc-web-static      Bound    pv-web-static                              1Gi        RWO            manual          <unset>                 17m     Filesystem
+
+NAME                                             PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
+storageclass.storage.k8s.io/dso202-retain        rancher.io/local-path   Retain          WaitForFirstConsumer   false                  19m
+storageclass.storage.k8s.io/standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  20m

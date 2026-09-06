@@ -1,0 +1,12 @@
+$ kubectl exec webnote-0 -c nginx -- sh -c 'echo "note added by hand in Stage 5" >> /usr/share/nginx/html/index.html'
+
+$ kubectl exec client -- wget -qO- http://webnote-0.webnote.dso202-practical-02.svc.cluster.local
+<h2>webnote-0</h2>
+created: 2026-09-07T16:11:07Z on worker-node-1
+started: 2026-09-07T16:11:07Z on worker-node-1
+note added by hand in Stage 5
+
+$ kubectl exec client -- wget -qO- http://webnote-1.webnote.dso202-practical-02.svc.cluster.local
+<h2>webnote-1</h2>
+created: 2026-09-07T16:12:31Z on worker-node-2
+started: 2026-09-07T16:12:31Z on worker-node-2

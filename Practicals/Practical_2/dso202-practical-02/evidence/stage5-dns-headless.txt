@@ -1,0 +1,18 @@
+$ kubectl apply -f manifests/11-pod-client.yaml
+pod/client created
+
+$ kubectl wait --for=condition=Ready pod/client --timeout=90s
+pod/client condition met
+
+$ kubectl exec client -- nslookup webnote.dso202-practical-02.svc.cluster.local
+Server:		10.96.0.10
+Address:	10.96.0.10:53
+
+
+Name:	webnote.dso202-practical-02.svc.cluster.local
+Address: 10.244.1.17
+Name:	webnote.dso202-practical-02.svc.cluster.local
+Address: 10.244.2.3
+Name:	webnote.dso202-practical-02.svc.cluster.local
+Address: 10.244.1.19
+

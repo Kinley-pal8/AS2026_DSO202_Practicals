@@ -1,0 +1,20 @@
+$ kubectl exec dynamic-writer -- cat /data/ledger.txt
+2026-09-07T16:08:02Z start pod=dynamic-writer node=worker-node-1
+
+$ kubectl delete pod dynamic-writer
+pod "dynamic-writer" deleted from dso202-practical-02 namespace
+$ kubectl delete pvc dynamic-data
+persistentvolumeclaim "dynamic-data" deleted from dso202-practical-02 namespace
+
+$ kubectl get pv
+NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS     CLAIM                                STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
+pv-web-static                              1Gi        RWO            Retain           Bound      dso202-practical-02/pvc-web-static   manual         <unset>                          66s
+pvc-89e02239-687d-4b01-8014-8e89c8cbf104   1Gi        RWO            Delete           Released   dso202-practical-02/dynamic-data     standard       <unset>                          51s
+
+$ docker exec dso202-p2-worker ls /var/local-path-provisioner
+pvc-89e02239-687d-4b01-8014-8e89c8cbf104_dso202-practical-02_dynamic-data
+$ kubectl get pv
+NAME            CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                                STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
+pv-web-static   1Gi        RWO            Retain           Bound    dso202-practical-02/pvc-web-static   manual         <unset>                          79s
+
+$ docker exec dso202-p2-worker ls /var/local-path-provisioner

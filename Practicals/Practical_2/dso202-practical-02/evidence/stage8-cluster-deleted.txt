@@ -1,0 +1,10 @@
+$ kubectl config set-context --current --namespace=default
+Context "kind-dso202-p2" modified.
+
+$ kind delete cluster --name dso202-p2
+
+$ kind get clusters
+
+$ docker ps
+CONTAINER ID   IMAGE                COMMAND                  CREATED       STATUS                PORTS                                         NAMES
+dde369ee8cb5   floci/floci:latest   "/usr/local/bin/dock…"   13 days ago   Up 2 days (healthy)   0.0.0.0:4566->4566/tcp, [::]:4566->4566/tcp   floci

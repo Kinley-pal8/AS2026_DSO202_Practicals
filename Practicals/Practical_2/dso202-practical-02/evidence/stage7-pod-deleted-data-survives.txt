@@ -1,0 +1,12 @@
+$ kubectl delete pod postgres-0
+pod "postgres-0" deleted from dso202-practical-02 namespace
+
+$ kubectl wait --for=condition=Ready pod/postgres-0 --timeout=180s
+pod/postgres-0 condition met
+
+$ kubectl exec postgres-0 -- psql -U taskuser -d tasktracker -c "SELECT count(*) FROM tasks;"
+ count 
+-------
+     3
+(1 row)
+

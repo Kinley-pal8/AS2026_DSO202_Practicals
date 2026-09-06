@@ -1,0 +1,14 @@
+$ kubectl apply -f manifests/07-pod-dynamic-writer.yaml
+pod/dynamic-writer created
+
+$ kubectl wait --for=condition=Ready pod/dynamic-writer --timeout=120s
+pod/dynamic-writer condition met
+
+$ kubectl get pvc dynamic-data
+NAME           STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+dynamic-data   Bound    pvc-89e02239-687d-4b01-8014-8e89c8cbf104   1Gi        RWO            standard       <unset>                 11s
+
+$ kubectl get pv
+NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                                STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
+pv-web-static                              1Gi        RWO            Retain           Bound    dso202-practical-02/pvc-web-static   manual         <unset>                          17s
+pvc-89e02239-687d-4b01-8014-8e89c8cbf104   1Gi        RWO            Delete           Bound    dso202-practical-02/dynamic-data     standard       <unset>                          2s

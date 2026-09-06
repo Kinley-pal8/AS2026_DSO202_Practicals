@@ -1,0 +1,6 @@
+$ kubectl get pvc -l app=webnote
+NAME                STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+content-webnote-0   Bound    pvc-3f23d70e-8d7a-487b-8e39-11c30b5eed2d   1Gi        RWO            standard       <unset>                 11m
+content-webnote-1   Bound    pvc-f0234ca2-7062-44a9-8607-8b8c1da427eb   1Gi        RWO            standard       <unset>                 10m
+content-webnote-2   Bound    pvc-6355d788-fed8-4f3e-9fd7-423652e94318   1Gi        RWO            standard       <unset>                 8m3s
+content-webnote-3   Bound    pvc-caa72724-38ce-4d8b-ba75-d66a29a15bb9   1Gi        RWO            standard       <unset>                 35s

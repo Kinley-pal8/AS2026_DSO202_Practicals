@@ -1,0 +1,9 @@
+$ kubectl delete pv pv-web-static
+persistentvolume "pv-web-static" deleted
+
+$ kubectl get pv
+NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS     CLAIM                                 STORAGECLASS    VOLUMEATTRIBUTESCLASS   REASON   AGE
+pvc-cf7534f6-61d1-45e2-9491-342ec1a79b7d   2Gi        RWO            Retain           Released   dso202-practical-02/data-postgres-0   dso202-retain   <unset>                          2m33s
+
+$ docker exec dso202-p2-worker ls /var/local-path-provisioner
+pvc-cf7534f6-61d1-45e2-9491-342ec1a79b7d_dso202-practical-02_data-postgres-0

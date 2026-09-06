@@ -1,0 +1,21 @@
+$ kubectl get pvc data-postgres-0
+NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS    VOLUMEATTRIBUTESCLASS   AGE
+data-postgres-0   Bound    pvc-cf7534f6-61d1-45e2-9491-342ec1a79b7d   2Gi        RWO            dso202-retain   <unset>                 48s
+
+$ kubectl exec client -- nslookup postgres.dso202-practical-02.svc.cluster.local
+Server:		10.96.0.10
+Address:	10.96.0.10:53
+
+Name:	postgres.dso202-practical-02.svc.cluster.local
+Address: 10.96.134.234
+
+
+
+$ kubectl exec client -- nslookup postgres-0.postgres-headless.dso202-practical-02.svc.cluster.local
+Server:		10.96.0.10
+Address:	10.96.0.10:53
+
+
+Name:	postgres-0.postgres-headless.dso202-practical-02.svc.cluster.local
+Address: 10.244.1.27
+

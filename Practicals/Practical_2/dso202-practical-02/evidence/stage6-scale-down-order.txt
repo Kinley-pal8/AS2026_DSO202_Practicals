@@ -1,0 +1,15 @@
+$ kubectl scale statefulset webnote --replicas=2
+statefulset.apps/webnote scaled
+$ kubectl get pods -l app=webnote
+webnote-0   1/1   Running   0     11m
+webnote-1   1/1   Running   0     18s
+webnote-0   1/1   Running   0     11m
+webnote-1   1/1   Running   0     21s
+webnote-0   1/1   Running   0     11m
+webnote-1   1/1   Running   0     24s
+webnote-0   1/1   Running   0     11m
+webnote-1   1/1   Running   0     28s
+webnote-0   1/1   Running   0     11m
+webnote-1   1/1   Running   0     31s
+webnote-0   1/1   Running   0     11m
+webnote-1   1/1   Running   0     34s

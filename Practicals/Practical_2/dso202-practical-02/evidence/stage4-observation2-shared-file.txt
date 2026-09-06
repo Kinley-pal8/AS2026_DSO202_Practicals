@@ -1,0 +1,4 @@
+$ kubectl exec deploy/shared-writer -- cat /data/visitors.log
+2026-09-07T16:09:15Z pod=shared-writer-7fd8f666d5-n99qw node=worker-node-1
+2026-09-07T16:09:15Z pod=shared-writer-7fd8f666d5-tnrsx node=worker-node-1
+2026-09-07T16:09:16Z pod=shared-writer-7fd8f666d5-jddd9 node=worker-node-1

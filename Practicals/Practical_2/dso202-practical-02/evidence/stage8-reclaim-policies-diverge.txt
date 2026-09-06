@@ -1,0 +1,20 @@
+$ kubectl delete pvc --all
+persistentvolumeclaim "content-webnote-0" deleted from dso202-practical-02 namespace
+persistentvolumeclaim "content-webnote-1" deleted from dso202-practical-02 namespace
+persistentvolumeclaim "content-webnote-2" deleted from dso202-practical-02 namespace
+persistentvolumeclaim "content-webnote-3" deleted from dso202-practical-02 namespace
+persistentvolumeclaim "data-postgres-0" deleted from dso202-practical-02 namespace
+persistentvolumeclaim "pvc-web-static" deleted from dso202-practical-02 namespace
+
+$ kubectl get pv
+NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS     CLAIM                                   STORAGECLASS    VOLUMEATTRIBUTESCLASS   REASON   AGE
+pv-web-static                              1Gi        RWO            Retain           Released   dso202-practical-02/pvc-web-static      manual          <unset>                          19m
+pvc-3f23d70e-8d7a-487b-8e39-11c30b5eed2d   1Gi        RWO            Delete           Released   dso202-practical-02/content-webnote-0   standard        <unset>                          15m
+pvc-6355d788-fed8-4f3e-9fd7-423652e94318   1Gi        RWO            Delete           Released   dso202-practical-02/content-webnote-2   standard        <unset>                          12m
+pvc-caa72724-38ce-4d8b-ba75-d66a29a15bb9   1Gi        RWO            Delete           Released   dso202-practical-02/content-webnote-3   standard        <unset>                          4m53s
+pvc-cf7534f6-61d1-45e2-9491-342ec1a79b7d   2Gi        RWO            Retain           Released   dso202-practical-02/data-postgres-0     dso202-retain   <unset>                          2m12s
+pvc-f0234ca2-7062-44a9-8607-8b8c1da427eb   1Gi        RWO            Delete           Released   dso202-practical-02/content-webnote-1   standard        <unset>                          14m
+$ kubectl get pv
+NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS     CLAIM                                 STORAGECLASS    VOLUMEATTRIBUTESCLASS   REASON   AGE
+pv-web-static                              1Gi        RWO            Retain           Released   dso202-practical-02/pvc-web-static    manual          <unset>                          19m
+pvc-cf7534f6-61d1-45e2-9491-342ec1a79b7d   2Gi        RWO            Retain           Released   dso202-practical-02/data-postgres-0   dso202-retain   <unset>                          2m26s

@@ -1,0 +1,125 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"apps/v1","kind":"StatefulSet","metadata":{"annotations":{},"labels":{"app":"webnote","dso202/managed-by":"declarative","dso202/practical":"02"},"name":"webnote","namespace":"dso202-practical-02"},"spec":{"persistentVolumeClaimRetentionPolicy":{"whenDeleted":"Retain","whenScaled":"Retain"},"podManagementPolicy":"OrderedReady","replicas":3,"selector":{"matchLabels":{"app":"webnote"}},"serviceName":"webnote","template":{"metadata":{"labels":{"app":"webnote"}},"spec":{"containers":[{"image":"nginx:1.31-alpine","name":"nginx","ports":[{"containerPort":80}],"resources":{"limits":{"cpu":"200m","memory":"64Mi"},"requests":{"cpu":"50m","memory":"32Mi"}},"volumeMounts":[{"mountPath":"/usr/share/nginx/html","name":"content"}]}],"initContainers":[{"command":["sh","-c","set -e\nif [ ! -f /html/index.html ]; then\n  echo \"\u003ch2\u003e$POD_NAME\u003c/h2\u003e\" \u003e /html/index.html\n  echo \"created: $(date -u +%Y-%m-%dT%H:%M:%SZ) on $NODE_NAME\" \u003e\u003e /html/index.html\nfi\necho \"started: $(date -u +%Y-%m-%dT%H:%M:%SZ) on $NODE_NAME\" \u003e\u003e /html/index.html\n"],"env":[{"name":"POD_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}},{"name":"NODE_NAME","valueFrom":{"fieldRef":{"fieldPath":"spec.nodeName"}}}],"image":"busybox:1.37","name":"init-content","resources":{"limits":{"cpu":"100m","memory":"32Mi"},"requests":{"cpu":"20m","memory":"16Mi"}},"volumeMounts":[{"mountPath":"/html","name":"content"}]}]}},"updateStrategy":{"rollingUpdate":{"partition":0},"type":"RollingUpdate"},"volumeClaimTemplates":[{"metadata":{"labels":{"app":"webnote","dso202/practical":"02"},"name":"content"},"spec":{"accessModes":["ReadWriteOnce"],"resources":{"requests":{"storage":"1Gi"}},"storageClassName":"standard"}}]}}
+  creationTimestamp: "2026-09-07T16:24:16Z"
+  generation: 1
+  labels:
+    app: webnote
+    dso202/managed-by: declarative
+    dso202/practical: "02"
+  name: webnote
+  namespace: dso202-practical-02
+  resourceVersion: "3271"
+  uid: 09c95f24-6d1b-45e0-9ca0-beaea3236fb9
+spec:
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  podManagementPolicy: OrderedReady
+  replicas: 3
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: webnote
+  serviceName: webnote
+  template:
+    metadata:
+      labels:
+        app: webnote
+    spec:
+      containers:
+      - image: nginx:1.31-alpine
+        imagePullPolicy: IfNotPresent
+        name: nginx
+        ports:
+        - containerPort: 80
+          protocol: TCP
+        resources:
+          limits:
+            cpu: 200m
+            memory: 64Mi
+          requests:
+            cpu: 50m
+            memory: 32Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /usr/share/nginx/html
+          name: content
+      dnsPolicy: ClusterFirst
+      initContainers:
+      - command:
+        - sh
+        - -c
+        - |
+          set -e
+          if [ ! -f /html/index.html ]; then
+            echo "<h2>$POD_NAME</h2>" > /html/index.html
+            echo "created: $(date -u +%Y-%m-%dT%H:%M:%SZ) on $NODE_NAME" >> /html/index.html
+          fi
+          echo "started: $(date -u +%Y-%m-%dT%H:%M:%SZ) on $NODE_NAME" >> /html/index.html
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.name
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: spec.nodeName
+        image: busybox:1.37
+        imagePullPolicy: IfNotPresent
+        name: init-content
+        resources:
+          limits:
+            cpu: 100m
+            memory: 32Mi
+          requests:
+            cpu: 20m
+            memory: 16Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /html
+          name: content
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+    type: RollingUpdate
+  volumeClaimTemplates:
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      labels:
+        app: webnote
+        dso202/practical: "02"
+      name: content
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 1Gi
+      storageClassName: standard
+      volumeMode: Filesystem
+    status:
+      phase: Pending
+status:
+  availableReplicas: 3
+  collisionCount: 0
+  currentReplicas: 3
+  currentRevision: webnote-5f56bb4f87
+  observedGeneration: 1
+  readyReplicas: 3
+  replicas: 3
+  updateRevision: webnote-5f56bb4f87
+  updatedReplicas: 3

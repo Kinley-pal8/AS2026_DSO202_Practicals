@@ -1,0 +1,9 @@
+$ kubectl apply -f manifests/14-statefulset-postgres.yaml
+statefulset.apps/postgres created
+
+$ kubectl wait --for=condition=Ready pod/postgres-0 --timeout=180s
+pod/postgres-0 condition met
+
+$ kubectl get pod postgres-0
+NAME         READY   STATUS    RESTARTS   AGE
+postgres-0   1/1     Running   0          10s

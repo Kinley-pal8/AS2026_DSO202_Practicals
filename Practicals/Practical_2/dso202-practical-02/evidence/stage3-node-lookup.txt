@@ -1,0 +1,5 @@
+$ kubectl get pod dynamic-writer -o wide
+NAME             READY   STATUS    RESTARTS   AGE   IP           NODE            NOMINATED NODE   READINESS GATES
+dynamic-writer   1/1     Running   0          11s   10.244.1.6   worker-node-1   <none>           <none>
+$ docker exec dso202-p2-worker ls /var/local-path-provisioner
+pvc-89e02239-687d-4b01-8014-8e89c8cbf104_dso202-practical-02_dynamic-data

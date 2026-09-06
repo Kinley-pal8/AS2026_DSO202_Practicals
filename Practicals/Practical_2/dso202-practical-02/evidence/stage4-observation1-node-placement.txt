@@ -1,0 +1,15 @@
+$ kubectl apply -f manifests/08-deployment-shared-pvc.yaml
+persistentvolumeclaim/shared-data created
+deployment.apps/shared-writer created
+
+$ kubectl rollout status deployment/shared-writer --timeout=180s
+Waiting for deployment "shared-writer" rollout to finish: 0 of 3 updated replicas are available...
+Waiting for deployment "shared-writer" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "shared-writer" rollout to finish: 2 of 3 updated replicas are available...
+deployment "shared-writer" successfully rolled out
+
+$ kubectl get pods -l app=shared-writer -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName
+NAME                             NODE
+shared-writer-7fd8f666d5-jddd9   worker-node-1
+shared-writer-7fd8f666d5-n99qw   worker-node-1
+shared-writer-7fd8f666d5-tnrsx   worker-node-1

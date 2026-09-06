@@ -1,0 +1,8 @@
+$ kubectl exec client -- wget -qO- http://webnote-1.webnote.dso202-practical-02.svc.cluster.local
+<h2>webnote-1</h2>
+created: 2026-09-07T16:12:31Z on worker-node-2
+started: 2026-09-07T16:12:31Z on worker-node-2
+
+$ kubectl get endpointslice -l kubernetes.io/service-name=webnote
+NAME            ADDRESSTYPE   PORTS   ENDPOINTS                            AGE
+webnote-q9ngn   IPv4          80      10.244.1.17,10.244.2.3,10.244.1.19   10m

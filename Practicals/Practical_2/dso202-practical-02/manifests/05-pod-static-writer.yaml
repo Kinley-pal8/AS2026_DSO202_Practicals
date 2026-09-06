@@ -1,0 +1,53 @@
+# =============================================================================
+# File       : manifests/05-pod-static-writer.yaml
+# Practical  : DSO202 Practical 2
+# Apply with : kubectl apply -f manifests/05-pod-static-writer.yaml
+# =============================================================================
+apiVersion: v1
+kind: Pod
+metadata:
+  name: static-writer
+  namespace: dso202-practical-02
+  labels:
+    app: static-writer
+    dso202/practical: "02"
+    dso202/managed-by: declarative
+spec:
+  containers:
+    - name: writer
+      image: busybox:1.37
+      # Appends one line to the volume on every start, then sleeps so the
+      # container (and therefore the Pod) stays Running. Deleting and
+      # recreating this Pod (Stage 2, Step 7) is what proves the file grows
+      # across Pod lifetimes rather than resetting.
+      command:
+        - sh
+        - -c
+        - |
+          echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) start pod=$POD_NAME node=$NODE_NAME" >> /data/ledger.txt
+          sleep infinity
+      env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+      volumeMounts:
+        - name: static-storage
+          mountPath: /data
+      resources:
+        requests:
+          cpu: 50m
+          memory: 32Mi
+        limits:
+          cpu: 200m
+          memory: 64Mi
+  volumes:
+    - name: static-storage
+      persistentVolumeClaim:
+        # A Pod never references a PV directly (section 3.1); it references
+        # the claim, and the claim carries the binding to the PV.
+        claimName: pvc-web-static

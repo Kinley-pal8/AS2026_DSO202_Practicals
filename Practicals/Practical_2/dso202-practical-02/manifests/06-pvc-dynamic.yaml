@@ -1,0 +1,24 @@
+# =============================================================================
+# File       : manifests/06-pvc-dynamic.yaml
+# Practical  : DSO202 Practical 2
+# Apply with : kubectl apply -f manifests/06-pvc-dynamic.yaml
+# =============================================================================
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dynamic-data
+  namespace: dso202-practical-02
+  labels:
+    app: dynamic-writer
+    dso202/practical: "02"
+    dso202/managed-by: declarative
+spec:
+  # The cluster's default class. Its volumeBindingMode is WaitForFirstConsumer
+  # (Stage 1, Step 6), so this claim stays Pending, correctly, until a Pod
+  # that mounts it exists (Stage 3, Step 1-2).
+  storageClassName: standard
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

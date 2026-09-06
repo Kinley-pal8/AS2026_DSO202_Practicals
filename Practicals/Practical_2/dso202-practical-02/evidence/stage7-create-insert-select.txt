@@ -1,0 +1,14 @@
+$ kubectl exec postgres-0 -- psql -U taskuser -d tasktracker -c "CREATE TABLE tasks (id serial PRIMARY KEY, title text NOT NULL, done boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now());"
+CREATE TABLE
+
+$ kubectl exec postgres-0 -- psql -U taskuser -d tasktracker -c "INSERT INTO tasks (title) VALUES (...);"
+INSERT 0 3
+
+$ kubectl exec postgres-0 -- psql -U taskuser -d tasktracker -c "SELECT id, title, done FROM tasks ORDER BY id;"
+ id |        title         | done 
+----+----------------------+------
+  1 | Complete Practical 2 | f
+  2 | Read Unit II notes   | f
+  3 | Draft the report     | f
+(3 rows)
+

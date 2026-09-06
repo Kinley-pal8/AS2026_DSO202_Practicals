@@ -1,0 +1,22 @@
+$ kubectl logs postgres-0 | tail -n 8
+PostgreSQL init process complete; ready for start up.
+
+2026-09-07 16:24:46.649 UTC [1] LOG:  starting PostgreSQL 18.6 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+2026-09-07 16:24:46.649 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+2026-09-07 16:24:46.649 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+2026-09-07 16:24:46.651 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-09-07 16:24:46.656 UTC [75] LOG:  database system was shut down at 2026-09-07 16:24:46 UTC
+2026-09-07 16:24:46.661 UTC [1] LOG:  database system is ready to accept connections
+
+$ kubectl get pvc data-postgres-0
+NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS    VOLUMEATTRIBUTESCLASS   AGE
+data-postgres-0   Bound    pvc-cf7534f6-61d1-45e2-9491-342ec1a79b7d   2Gi        RWO            dso202-retain   <unset>                 15s
+
+$ kubectl get pv
+NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                                   STORAGECLASS    VOLUMEATTRIBUTESCLASS   REASON   AGE
+pv-web-static                              1Gi        RWO            Retain           Bound    dso202-practical-02/pvc-web-static      manual          <unset>                          17m
+pvc-3f23d70e-8d7a-487b-8e39-11c30b5eed2d   1Gi        RWO            Delete           Bound    dso202-practical-02/content-webnote-0   standard        <unset>                          13m
+pvc-6355d788-fed8-4f3e-9fd7-423652e94318   1Gi        RWO            Delete           Bound    dso202-practical-02/content-webnote-2   standard        <unset>                          10m
+pvc-caa72724-38ce-4d8b-ba75-d66a29a15bb9   1Gi        RWO            Delete           Bound    dso202-practical-02/content-webnote-3   standard        <unset>                          2m53s
+pvc-cf7534f6-61d1-45e2-9491-342ec1a79b7d   2Gi        RWO            Retain           Bound    dso202-practical-02/data-postgres-0     dso202-retain   <unset>                          12s
+pvc-f0234ca2-7062-44a9-8607-8b8c1da427eb   1Gi        RWO            Delete           Bound    dso202-practical-02/content-webnote-1   standard        <unset>                          12m

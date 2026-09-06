@@ -1,0 +1,90 @@
+# =============================================================================
+# File       : manifests/14-statefulset-postgres.yaml
+# Practical  : DSO202 Practical 2
+# Apply with : kubectl apply -f manifests/14-statefulset-postgres.yaml
+# Depends on : manifests/12-secret-postgres.yaml, manifests/13-service-postgres.yaml
+# =============================================================================
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: dso202-practical-02
+  labels:
+    app: postgres
+    dso202/practical: "02"
+    dso202/managed-by: declarative
+spec:
+  serviceName: postgres-headless
+  replicas: 1
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      # A database given too little time to shut down replays its
+      # write-ahead log on the next start instead of shutting down cleanly
+      # (section 12.3, Step 8). A generous grace period lets a normal
+      # shutdown complete instead of being SIGKILLed mid-checkpoint.
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        # The official postgres image's entrypoint runs as root and drops to
+        # the 'postgres' user (uid/gid 999) internally, but fsGroup ensures
+        # the kubelet-mounted volume is group-writable by that uid on mount,
+        # which matters most on a CSI driver stricter than local-path
+        # (troubleshooting table, "permission denied" entry).
+        fsGroup: 999
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: postgres-credentials
+          volumeMounts:
+            # Mounted one level ABOVE the data directory on purpose. From
+            # PostgreSQL 18 onward the official image places its data
+            # directory in a version-numbered subdirectory of
+            # /var/lib/postgresql (section 12.2, Step 5); initdb refuses to
+            # initialise a directory that already contains entries left by
+            # the volume driver, so the mount point itself must stay empty
+            # and initdb creates the versioned subdirectory beneath it.
+            - name: data
+              mountPath: /var/lib/postgresql
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "taskuser", "-d", "tasktracker"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app: postgres
+          dso202/practical: "02"
+      spec:
+        # The retaining class from Listing 4. A database's data must not be
+        # destroyed by an accidental 'kubectl delete pvc' (section 12.2,
+        # Step 4); the cost of that choice - a Released volume that must be
+        # reclaimed by hand - is paid deliberately in Stage 8.
+        storageClassName: dso202-retain
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 2Gi
