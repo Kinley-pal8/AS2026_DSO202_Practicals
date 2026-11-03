@@ -1,0 +1,63 @@
+# ---- Step 1: --set on top of a file ----
+$ helm template webapp-dev ./webapp -f environments/dev.yaml --set replicaCount=2 -s templates/deployment.yaml | grep 'replicas:'
+  replicas: 2
+
+$ helm template webapp-dev ./webapp --set replicaCount=2 -f environments/dev.yaml -s templates/deployment.yaml | grep 'replicas:'   # --set wins even when written first
+  replicas: 2
+
+# ---- Step 2: layering the environment files, both orders ----
+$ helm template webapp-dev ./webapp -f environments/dev.yaml -f environments/prod.yaml -s templates/service.yaml | grep -E 'type:|nodePort'
+  type: NodePort
+      nodePort: 30080
+
+$ helm template webapp-dev ./webapp -f environments/dev.yaml -f environments/prod.yaml -s templates/deployment.yaml | grep -E 'replicas:|environment'
+    dso202/environment: "prod"
+  replicas: 3
+        dso202/environment: "prod"
+
+$ helm template webapp-dev ./webapp -f environments/prod.yaml -f environments/dev.yaml -s templates/deployment.yaml | grep -E 'replicas:|environment|cpu'
+    dso202/environment: "dev"
+  replicas: 1
+        dso202/environment: "dev"
+              cpu: 500m
+              cpu: 100m
+
+# ---- Step 3: --set type conversion vs --set-string ----
+$ helm template webapp-dev ./webapp -f environments/dev.yaml -s templates/deployment.yaml --set 'podAnnotations.prometheus\.io/scrape=true' | grep scrape
+        prometheus.io/scrape: true
+
+$ helm template webapp-dev ./webapp -f environments/dev.yaml -s templates/deployment.yaml --set-string 'podAnnotations.prometheus\.io/scrape=true' | grep scrape
+        prometheus.io/scrape: "true"
+
+# ---- Step 4: null deletes a default ----
+$ helm template webapp-dev ./webapp -f environments/dev.yaml -s templates/deployment.yaml --set resources.limits=null | sed -n '/resources:/,/volumeMounts/p'
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+          volumeMounts:
+
+# ---- Step 3 (cont.): installing the unquoted boolean annotation ----
+$ helm install webapp-dev ./webapp -f environments/dev.yaml -n dso202-dev --create-namespace --set 'podAnnotations.prometheus\.io/scrape=true'
+Error: INSTALLATION FAILED: server-side apply failed for object dso202-dev/webapp-dev apps/v1, Kind=Deployment: failed to create typed patch object (dso202-dev/webapp-dev; apps/v1, Kind=Deployment): .spec.template.metadata.annotations.prometheus.io/scrape: expected string, got &value.valueUnstructured{Value:true}
+
+$ helm list -n dso202-dev --failed
+NAME      	NAMESPACE 	REVISION	UPDATED                                	STATUS	CHART       	APP VERSION
+webapp-dev	dso202-dev	1       	2026-11-03 15:33:44.003796349 +0600 +06	failed	webapp-0.1.0	1.30-alpine
+
+$ kubectl get deploy,svc,configmap -n dso202-dev
+NAME                 TYPE       CLUSTER-IP    EXTERNAL-IP   PORT(S)        AGE
+service/webapp-dev   NodePort   10.96.24.36   <none>        80:30080/TCP   0s
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      13s
+configmap/webapp-dev         1      0s
+
+# The ConfigMap and Service were applied before the Deployment was rejected: a partial release.
+$ helm uninstall webapp-dev -n dso202-dev
+release "webapp-dev" uninstalled
+
+$ kubectl get deploy,svc,configmap -n dso202-dev
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      13s
+

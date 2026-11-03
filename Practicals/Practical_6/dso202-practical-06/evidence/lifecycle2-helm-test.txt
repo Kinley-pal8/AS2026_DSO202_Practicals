@@ -1,0 +1,34 @@
+$ helm test webapp-dev -n dso202-dev
+NAME: webapp-dev
+LAST DEPLOYED: Tue Nov  3 15:34:47 2026
+NAMESPACE: dso202-dev
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE:     webapp-dev-test-connection
+Last Started:   Tue Nov  3 15:34:51 2026
+Last Completed: Tue Nov  3 15:34:54 2026
+Phase:          Succeeded
+
+$ helm test webapp-prod -n dso202-prod
+NAME: webapp-prod
+LAST DEPLOYED: Tue Nov  3 15:34:49 2026
+NAMESPACE: dso202-prod
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE:     webapp-prod-test-connection
+Last Started:   Tue Nov  3 15:34:55 2026
+Last Completed: Tue Nov  3 15:34:58 2026
+Phase:          Succeeded
+
+$ kubectl logs webapp-prod-test-connection -n dso202-prod
+    <p>Environment: prod</p>
+
+$ kubectl get pods -n dso202-prod
+NAME                           READY   STATUS      RESTARTS   AGE
+webapp-prod-5ff66c99c5-nqwjh   1/1     Running     0          10s
+webapp-prod-5ff66c99c5-rd2ht   1/1     Running     0          10s
+webapp-prod-5ff66c99c5-rt4g8   1/1     Running     0          10s
+webapp-prod-test-connection    0/1     Completed   0          4s
+

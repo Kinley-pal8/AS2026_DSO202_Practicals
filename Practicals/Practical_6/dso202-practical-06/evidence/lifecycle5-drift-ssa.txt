@@ -1,0 +1,42 @@
+$ kubectl scale deploy webapp-prod -n dso202-prod --replicas=5
+deployment.apps/webapp-prod scaled
+
+$ kubectl get deploy webapp-prod -n dso202-prod -o json | jq -c '.metadata.managedFields[] | {manager, operation, subresource}'
+jq: error (at <stdin>:157): Cannot iterate over null (null)
+# kubectl hides metadata.managedFields unless --show-managed-fields is given; see the end of this file.
+
+$ helm upgrade webapp-prod ./webapp -f environments/prod.yaml -n dso202-prod --wait --timeout 2m
+level=WARN msg="upgrade failed" name=webapp-prod error="conflict occurred while applying object dso202-prod/webapp-prod apps/v1, Kind=Deployment: Apply failed with 1 conflict: conflict with \"kubectl\" with subresource \"scale\" using apps/v1: .spec.replicas"
+Error: UPGRADE FAILED: conflict occurred while applying object dso202-prod/webapp-prod apps/v1, Kind=Deployment: Apply failed with 1 conflict: conflict with "kubectl" with subresource "scale" using apps/v1: .spec.replicas
+
+$ kubectl get deploy webapp-prod -n dso202-prod
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+webapp-prod   3/5     5            3           102s
+
+$ helm upgrade webapp-prod ./webapp -f environments/prod.yaml -n dso202-prod --force-conflicts --wait --timeout 2m | head -7
+Release "webapp-prod" has been upgraded. Happy Helming!
+NAME: webapp-prod
+LAST DEPLOYED: Tue Nov  3 15:36:31 2026
+NAMESPACE: dso202-prod
+STATUS: deployed
+REVISION: 5
+DESCRIPTION: Upgrade complete
+
+$ kubectl get deploy webapp-prod -n dso202-prod
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+webapp-prod   3/3     3            3           103s
+
+$ helm history webapp-prod -n dso202-prod | cut -c1-110
+REVISION	UPDATED                 	STATUS    	CHART       	APP VERSION	DESCRIPTION                             
+1       	Tue Nov  3 15:34:49 2026	superseded	webapp-0.1.0	1.30-alpine	Install complete                        
+2       	Tue Nov  3 15:35:22 2026	failed    	webapp-0.1.0	1.30-alpine	Upgrade "webapp-prod" failed: resource D
+        	                        	          	            	           	context deadline exceeded               
+3       	Tue Nov  3 15:36:22 2026	superseded	webapp-0.1.0	1.30-alpine	Rollback to 1                           
+4       	Tue Nov  3 15:36:31 2026	failed    	webapp-0.1.0	1.30-alpine	Upgrade "webapp-prod" failed: conflict o
+5       	Tue Nov  3 15:36:31 2026	deployed  	webapp-0.1.0	1.30-alpine	Upgrade complete                        
+
+# ---- field managers after --force-conflicts (managedFields shown explicitly) ----
+$ kubectl get deploy webapp-prod -n dso202-prod -o json --show-managed-fields | jq -c '.metadata.managedFields[] | {manager, operation, subresource, ownsReplicas: (.fieldsV1."f:spec"."f:replicas" != null)}'
+{"manager":"helm","operation":"Apply","subresource":null,"ownsReplicas":true}
+{"manager":"kube-controller-manager","operation":"Update","subresource":"status","ownsReplicas":false}
+

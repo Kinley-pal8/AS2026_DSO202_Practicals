@@ -1,0 +1,48 @@
+# ---- before: revision 1 ----
+$ kubectl get pods -n dso202-dev -l app.kubernetes.io/instance=webapp-dev
+NAME                          READY   STATUS      RESTARTS   AGE
+webapp-dev-548b675d86-hwkjl   1/1     Running     0          22s
+webapp-dev-test-connection    0/1     Completed   0          18s
+
+$ kubectl get deploy webapp-dev -n dso202-dev -o jsonpath='{.spec.template.metadata.annotations.checksum/config}'; echo
+534e2ce7205f6f1d2d13203ea2dbd1ec7235d260e43331302152c76034b4f88b
+
+# ---- edited environments/dev.yaml (page.message only), then upgraded with the file ----
+$ grep message environments/dev.yaml
+  message: "Development build v2 - not for customers"
+
+$ helm upgrade webapp-dev ./webapp -f environments/dev.yaml -n dso202-dev --wait --timeout 3m | head -7
+Release "webapp-dev" has been upgraded. Happy Helming!
+NAME: webapp-dev
+LAST DEPLOYED: Tue Nov  3 15:35:09 2026
+NAMESPACE: dso202-dev
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+
+$ kubectl get deploy webapp-dev -n dso202-dev -o jsonpath='{.spec.template.metadata.annotations.checksum/config}'; echo
+4297486c26c600a874c10d62d3c2b01ed2a5cf82a2cc9d15f66fe79f99b33f85
+
+$ kubectl get pods -n dso202-dev -l app.kubernetes.io/instance=webapp-dev
+NAME                          READY   STATUS        RESTARTS   AGE
+webapp-dev-548b675d86-hwkjl   1/1     Terminating   0          29s
+webapp-dev-8586cc8d57-wcmwm   1/1     Running       0          6s
+webapp-dev-test-connection    0/1     Completed     0          25s
+
+$ curl -s http://localhost:30080 | grep '<p>Development'
+    <p>Development build v2 - not for customers</p>
+
+# ---- rollback to revision 1 ----
+$ helm rollback webapp-dev 1 -n dso202-dev --wait
+Rollback was a success! Happy Helming!
+
+$ curl -s http://localhost:30080 | grep '<p>Development'
+    <p>Development build - not for customers</p>
+
+$ helm history webapp-dev -n dso202-dev
+REVISION	UPDATED                 	STATUS    	CHART       	APP VERSION	DESCRIPTION     
+1       	Tue Nov  3 15:34:47 2026	superseded	webapp-0.1.0	1.30-alpine	Install complete
+2       	Tue Nov  3 15:35:09 2026	superseded	webapp-0.1.0	1.30-alpine	Upgrade complete
+3       	Tue Nov  3 15:35:16 2026	deployed  	webapp-0.1.0	1.30-alpine	Rollback to 1   
+
+# environments/dev.yaml restored to the guide's text (matches revision 1 / 3 again)

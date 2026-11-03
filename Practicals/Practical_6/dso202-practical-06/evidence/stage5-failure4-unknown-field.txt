@@ -1,0 +1,43 @@
+$ grep -n 'replica:' webapp/templates/deployment.yaml
+11:  replica: {{ .Values.replicaCount }}
+
+$ helm lint ./webapp -f environments/prod.yaml | tail -1
+1 chart(s) linted, 0 chart(s) failed
+
+$ helm template webapp-prod ./webapp -f environments/prod.yaml -n dso202-prod > /dev/null; echo "helm template exit code: $?"
+helm template exit code: 0
+
+$ helm install webapp-prod ./webapp -f environments/prod.yaml -n dso202-prod --create-namespace --dry-run=server | head -6
+NAME: webapp-prod
+LAST DEPLOYED: Tue Nov  3 15:34:23 2026
+NAMESPACE: dso202-prod
+STATUS: pending-install
+REVISION: 1
+DESCRIPTION: Dry run complete
+
+$ kubectl create namespace dso202-prod --dry-run=client -o yaml | kubectl apply -f -
+namespace/dso202-prod created
+
+$ helm template webapp-prod ./webapp -f environments/prod.yaml -n dso202-prod --skip-tests | kubectl apply --dry-run=server -n dso202-prod -f -
+configmap/webapp-prod created (server dry run)
+service/webapp-prod created (server dry run)
+Error from server (BadRequest): error when creating "STDIN": Deployment in version "v1" cannot be handled as a Deployment: strict decoding error: unknown field "spec.replica"
+
+# ---- a real install (no dry run) ----
+$ helm install webapp-prod ./webapp -f environments/prod.yaml -n dso202-prod
+Error: INSTALLATION FAILED: server-side apply failed for object dso202-prod/webapp-prod apps/v1, Kind=Deployment: failed to create typed patch object (dso202-prod/webapp-prod; apps/v1, Kind=Deployment): .spec.replica: field not declared in schema
+
+$ kubectl get deploy,svc,configmap -n dso202-prod
+NAME                  TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/webapp-prod   ClusterIP   10.96.214.31   <none>        80/TCP    0s
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      0s
+configmap/webapp-prod        1      0s
+
+$ helm uninstall webapp-prod -n dso202-prod
+release "webapp-prod" uninstalled
+
+$ grep -n 'replicas:' webapp/templates/deployment.yaml   # restored
+11:  replicas: {{ .Values.replicaCount }}
+

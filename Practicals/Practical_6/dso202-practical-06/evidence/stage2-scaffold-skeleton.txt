@@ -1,0 +1,28 @@
+$ helm create scaffold
+Creating scaffold
+
+$ find scaffold -type f | sort
+scaffold/Chart.yaml
+scaffold/.helmignore
+scaffold/templates/deployment.yaml
+scaffold/templates/_helpers.tpl
+scaffold/templates/hpa.yaml
+scaffold/templates/httproute.yaml
+scaffold/templates/ingress.yaml
+scaffold/templates/NOTES.txt
+scaffold/templates/serviceaccount.yaml
+scaffold/templates/service.yaml
+scaffold/templates/tests/test-connection.yaml
+scaffold/values.yaml
+
+$ rm -rf scaffold
+
+$ find webapp | sort
+webapp
+webapp/charts
+webapp/Chart.yaml
+webapp/.helmignore
+webapp/templates
+webapp/templates/tests
+webapp/values.yaml
+

@@ -1,0 +1,22 @@
+$ grep -n -A1 '          resources:' webapp/templates/deployment.yaml
+47:          resources:
+48-            {{ toYaml .Values.resources }}
+
+$ helm template webapp-dev ./webapp -f environments/dev.yaml
+Error: YAML parse error on webapp/templates/deployment.yaml: error converting YAML to JSON: yaml: line 59: mapping values are not allowed in this context
+
+Use --debug flag to render out invalid YAML
+
+$ helm template webapp-dev ./webapp -f environments/dev.yaml --debug 2>&1 | sed -n '/^          resources:/,/memory: 32Mi/p'
+          resources:
+            limits:
+  cpu: 200m
+  memory: 64Mi
+requests:
+  cpu: 50m
+  memory: 32Mi
+
+$ grep -n -A1 '          resources:' webapp/templates/deployment.yaml   # restored
+47:          resources:
+48-            {{- toYaml .Values.resources | nindent 12 }}
+

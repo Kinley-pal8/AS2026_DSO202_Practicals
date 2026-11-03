@@ -1,0 +1,108 @@
+$ cat tpl-demo/templates/demo.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-{{ .Values.app.name }}
+  namespace: {{ .Release.Namespace }}
+data:
+  # 1. value, function, pipeline
+  appName: {{ .Values.app.name | upper | quote }}
+  chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
+  missing: {{ .Values.app.region | default "ap-south-1" | quote }}
+
+  # 2. if / else (false, 0, "", empty list and empty map are all false)
+  {{- if .Values.app.debug }}
+  logMode: verbose
+  {{- else }}
+  logMode: normal
+  {{- end }}
+
+  # 3. with: changes the meaning of "." to .Values.app inside the block
+  {{- with .Values.app }}
+  owner: {{ .name }}-team
+  release: {{ $.Release.Name }}
+  {{- end }}
+
+  # 4. range over a map (keys are visited in sorted order)
+  {{- range $key, $value := .Values.env }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}
+
+  # 5. range over a list with an index
+  hosts: |
+    {{- range $i, $host := .Values.hosts }}
+    {{ $i }}={{ $host }}
+    {{- end }}
+
+$ helm template demo ./tpl-demo -n shop
+---
+# Source: tpl-demo/templates/demo.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: demo-orders
+  namespace: shop
+data:
+  # 1. value, function, pipeline
+  appName: "ORDERS"
+  chart: tpl-demo-0.1.0
+  missing: "ap-south-1"
+
+  # 2. if / else (false, 0, "", empty list and empty map are all false)
+  logMode: normal
+
+  # 3. with: changes the meaning of "." to .Values.app inside the block
+  owner: orders-team
+  release: demo
+
+  # 4. range over a map (keys are visited in sorted order)
+  CACHE_TTL: "300"
+  LOG_LEVEL: "info"
+
+  # 5. range over a list with an index
+  hosts: |
+    0=orders.example.com
+    1=api.example.com
+
+# ---- whitespace control: line ends shown as $ ----
+$ helm template demo ./tpl-demo -n shop | sed -n '/^data:/,$p' | cat -A
+data:$
+  $
+  withoutDash: "yes"$
+  $
+  withDash: "yes"$
+
+# ---- a misplaced -}} joins two lines ----
+$ helm template demo ./tpl-demo -n shop
+Error: YAML parse error on tpl-demo/templates/demo.yaml: error converting YAML to JSON: yaml: line 6: mapping values are not allowed in this context
+
+Use --debug flag to render out invalid YAML
+
+$ helm template demo ./tpl-demo -n shop --debug 2>&1 | grep -E 'first|second'
+  first: orderssecond: "2"
+
+# ---- piping 'template' fails; 'include' works ----
+$ grep -n template tpl-demo/templates/demo.yaml
+6:    {{- template "demo.labels" . | nindent 4 }}
+
+$ helm template demo ./tpl-demo -n shop
+Error: tpl-demo/templates/demo.yaml:6:43
+  executing "tpl-demo/templates/demo.yaml" at <4>:
+    wrong type for value; expected string; got common.Values
+
+Use --debug flag to render out invalid YAML
+
+$ grep -n include tpl-demo/templates/demo.yaml
+6:    {{- include "demo.labels" . | nindent 4 }}
+
+$ helm template demo ./tpl-demo -n shop
+---
+# Source: tpl-demo/templates/demo.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: labels
+  labels:
+    app: orders
+    tier: backend
+

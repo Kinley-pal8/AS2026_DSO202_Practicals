@@ -1,0 +1,88 @@
+$ helm upgrade --install webapp-dev ./webapp -f environments/dev.yaml -n dso202-dev --create-namespace --wait --timeout 3m
+Release "webapp-dev" does not exist. Installing it now.
+NAME: webapp-dev
+LAST DEPLOYED: Tue Nov  3 15:34:47 2026
+NAMESPACE: dso202-dev
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+NOTES:
+Release webapp-dev (revision 1) is running in namespace dso202-dev.
+Environment: dev, replicas: 1.
+
+Open the page from the host:
+  curl http://localhost:30080
+
+$ helm upgrade --install webapp-prod ./webapp -f environments/prod.yaml -n dso202-prod --create-namespace --wait --timeout 3m
+Release "webapp-prod" does not exist. Installing it now.
+NAME: webapp-prod
+LAST DEPLOYED: Tue Nov  3 15:34:49 2026
+NAMESPACE: dso202-prod
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+NOTES:
+Release webapp-prod (revision 1) is running in namespace dso202-prod.
+Environment: prod, replicas: 3.
+
+Forward a local port, then open the page:
+  kubectl -n dso202-prod port-forward svc/webapp-prod 8080:80
+  curl http://localhost:8080
+
+$ helm list -A
+NAME       	NAMESPACE  	REVISION	UPDATED                                	STATUS  	CHART       	APP VERSION
+webapp-dev 	dso202-dev 	1       	2026-11-03 15:34:47.251500654 +0600 +06	deployed	webapp-0.1.0	1.30-alpine
+webapp-prod	dso202-prod	1       	2026-11-03 15:34:49.233143898 +0600 +06	deployed	webapp-0.1.0	1.30-alpine
+
+$ kubectl get deploy,svc,pods -n dso202-dev -o wide
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES              SELECTOR
+deployment.apps/webapp-dev   1/1     1            1           4s    nginx        nginx:1.30-alpine   app.kubernetes.io/instance=webapp-dev,app.kubernetes.io/name=webapp
+
+NAME                 TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE   SELECTOR
+service/webapp-dev   NodePort   10.96.171.106   <none>        80:30080/TCP   4s    app.kubernetes.io/instance=webapp-dev,app.kubernetes.io/name=webapp
+
+NAME                              READY   STATUS    RESTARTS   AGE   IP           NODE            NOMINATED NODE   READINESS GATES
+pod/webapp-dev-548b675d86-hwkjl   1/1     Running   0          4s    10.244.2.6   worker-node-2   <none>           <none>
+
+$ kubectl get deploy,svc,pods -n dso202-prod -o wide
+NAME                          READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES              SELECTOR
+deployment.apps/webapp-prod   3/3     3            3           2s    nginx        nginx:1.30-alpine   app.kubernetes.io/instance=webapp-prod,app.kubernetes.io/name=webapp
+
+NAME                  TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)   AGE   SELECTOR
+service/webapp-prod   ClusterIP   10.96.81.52   <none>        80/TCP    2s    app.kubernetes.io/instance=webapp-prod,app.kubernetes.io/name=webapp
+
+NAME                               READY   STATUS    RESTARTS   AGE   IP           NODE            NOMINATED NODE   READINESS GATES
+pod/webapp-prod-5ff66c99c5-nqwjh   1/1     Running   0          2s    10.244.2.8   worker-node-2   <none>           <none>
+pod/webapp-prod-5ff66c99c5-rd2ht   1/1     Running   0          2s    10.244.1.7   worker-node-1   <none>           <none>
+pod/webapp-prod-5ff66c99c5-rt4g8   1/1     Running   0          2s    10.244.2.7   worker-node-2   <none>           <none>
+
+$ curl -s http://localhost:30080
+<!DOCTYPE html>
+<html>
+  <head><title>DSO202 Helm Demo</title></head>
+  <body>
+    <h1>DSO202 Helm Demo</h1>
+    <p>Development build - not for customers</p>
+    <p>Environment: dev</p>
+    <p>Release: webapp-dev in namespace dso202-dev</p>
+    <p>Chart: webapp-0.1.0, application version 1.30-alpine</p>
+  </body>
+</html>
+
+$ kubectl get deploy webapp-prod -n dso202-prod -o jsonpath='{.metadata.labels}' | jq .
+{
+  "app.kubernetes.io/instance": "webapp-prod",
+  "app.kubernetes.io/managed-by": "Helm",
+  "app.kubernetes.io/name": "webapp",
+  "app.kubernetes.io/version": "1.30-alpine",
+  "dso202/environment": "prod",
+  "helm.sh/chart": "webapp-0.1.0"
+}
+
+$ kubectl get deploy webapp-prod -n dso202-prod -o jsonpath='{.metadata.annotations}' | jq .
+{
+  "deployment.kubernetes.io/revision": "1",
+  "meta.helm.sh/release-name": "webapp-prod",
+  "meta.helm.sh/release-namespace": "dso202-prod"
+}
+

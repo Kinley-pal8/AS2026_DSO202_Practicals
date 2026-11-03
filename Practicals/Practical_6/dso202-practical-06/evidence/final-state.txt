@@ -1,0 +1,74 @@
+$ helm list -A
+NAME       	NAMESPACE  	REVISION	UPDATED                                	STATUS  	CHART       	APP VERSION
+webapp-dev 	dso202-dev 	6       	2026-11-03 15:37:22.717516845 +0600 +06	deployed	webapp-0.1.0	1.30-alpine
+webapp-prod	dso202-prod	5       	2026-11-03 15:36:31.554942405 +0600 +06	deployed	webapp-0.1.0	1.30-alpine
+
+$ helm history webapp-dev -n dso202-dev | cut -c1-120
+REVISION	UPDATED                 	STATUS    	CHART       	APP VERSION	DESCRIPTION                                       
+1       	Tue Nov  3 15:34:47 2026	superseded	webapp-0.1.0	1.30-alpine	Install complete                                  
+2       	Tue Nov  3 15:35:09 2026	superseded	webapp-0.1.0	1.30-alpine	Upgrade complete                                  
+3       	Tue Nov  3 15:35:16 2026	superseded	webapp-0.1.0	1.30-alpine	Rollback to 1                                     
+4       	Tue Nov  3 15:36:59 2026	failed    	webapp-0.1.0	1.30-alpine	Upgrade "webapp-dev" failed: failed to create reso
+5       	Tue Nov  3 15:37:11 2026	failed    	webapp-0.1.0	1.30-alpine	Upgrade "webapp-dev" failed: server-side apply fai
+6       	Tue Nov  3 15:37:22 2026	deployed  	webapp-0.1.0	1.30-alpine	Rollback to 3                                     
+
+$ helm history webapp-prod -n dso202-prod | cut -c1-120
+REVISION	UPDATED                 	STATUS    	CHART       	APP VERSION	DESCRIPTION                                       
+1       	Tue Nov  3 15:34:49 2026	superseded	webapp-0.1.0	1.30-alpine	Install complete                                  
+2       	Tue Nov  3 15:35:22 2026	failed    	webapp-0.1.0	1.30-alpine	Upgrade "webapp-prod" failed: resource Deployment/
+        	                        	          	            	           	context deadline exceeded                         
+3       	Tue Nov  3 15:36:22 2026	superseded	webapp-0.1.0	1.30-alpine	Rollback to 1                                     
+4       	Tue Nov  3 15:36:31 2026	failed    	webapp-0.1.0	1.30-alpine	Upgrade "webapp-prod" failed: conflict occurred wh
+5       	Tue Nov  3 15:36:31 2026	deployed  	webapp-0.1.0	1.30-alpine	Upgrade complete                                  
+
+$ kubectl get deploy,svc,configmap,secrets -n dso202-dev
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/webapp-dev   1/1     1            1           2m48s
+
+NAME                 TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+service/webapp-dev   NodePort   10.96.171.106   <none>        80:30080/TCP   2m48s
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      4m4s
+configmap/webapp-dev         1      2m48s
+
+NAME                                      TYPE                 DATA   AGE
+secret/sh.helm.release.v1.webapp-dev.v1   helm.sh/release.v1   1      2m48s
+secret/sh.helm.release.v1.webapp-dev.v2   helm.sh/release.v1   1      2m25s
+secret/sh.helm.release.v1.webapp-dev.v3   helm.sh/release.v1   1      2m19s
+secret/sh.helm.release.v1.webapp-dev.v4   helm.sh/release.v1   1      36s
+secret/sh.helm.release.v1.webapp-dev.v5   helm.sh/release.v1   1      24s
+secret/sh.helm.release.v1.webapp-dev.v6   helm.sh/release.v1   1      13s
+
+$ kubectl get deploy,svc,configmap,secrets -n dso202-prod
+NAME                          READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/webapp-prod   3/3     3            3           2m46s
+
+NAME                  TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)   AGE
+service/webapp-prod   ClusterIP   10.96.81.52   <none>        80/TCP    2m46s
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      3m12s
+configmap/webapp-prod        1      2m46s
+
+NAME                                       TYPE                 DATA   AGE
+secret/sh.helm.release.v1.webapp-prod.v1   helm.sh/release.v1   1      2m46s
+secret/sh.helm.release.v1.webapp-prod.v2   helm.sh/release.v1   1      2m13s
+secret/sh.helm.release.v1.webapp-prod.v3   helm.sh/release.v1   1      73s
+secret/sh.helm.release.v1.webapp-prod.v4   helm.sh/release.v1   1      64s
+secret/sh.helm.release.v1.webapp-prod.v5   helm.sh/release.v1   1      64s
+
+$ helm get values webapp-prod -n dso202-prod
+USER-SUPPLIED VALUES:
+page:
+  environment: prod
+  message: Production
+replicaCount: 3
+resources:
+  limits:
+    cpu: 500m
+    memory: 128Mi
+  requests:
+    cpu: 100m
+    memory: 64Mi
+

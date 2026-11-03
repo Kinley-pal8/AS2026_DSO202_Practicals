@@ -1,0 +1,56 @@
+$ helm uninstall my-podinfo -n dso202-helm
+release "my-podinfo" uninstalled
+
+$ kubectl get all,secrets -n dso202-helm
+NAME                              READY   STATUS        RESTARTS   AGE
+pod/my-podinfo-5f9df7f848-27kxm   1/1     Terminating   0          25s
+pod/my-podinfo-5f9df7f848-fdvr9   0/1     Terminating   0          0s
+pod/my-podinfo-5f9df7f848-jwdjd   0/1     Terminating   0          0s
+pod/my-podinfo-5f9df7f848-lnn67   1/1     Terminating   0          25s
+pod/my-podinfo-6cddcddb79-46qh8   0/1     Terminating   0          1s
+pod/my-podinfo-6cddcddb79-9hn2q   0/1     Terminating   0          1s
+pod/my-podinfo-6cf875746-6fdr2    0/1     Terminating   0          1s
+pod/my-podinfo-6cf875746-kzb7r    0/1     Terminating   0          1s
+
+$ kubectl get namespace dso202-helm
+NAME          STATUS   AGE
+dso202-helm   Active   26s
+
+# ---- Installing the same chart from an OCI registry ----
+$ helm show values oci://ghcr.io/stefanprodan/charts/podinfo --version 6.15.0 | head -5
+Pulled: ghcr.io/stefanprodan/charts/podinfo:6.15.0
+Digest: sha256:ff3d3e14728f75476ed4d43c14f80d52d81d36bc16906843463d464c6146f0d8
+# Default values for podinfo.
+
+replicaCount: 1
+logLevel: info
+host: #0.0.0.0
+
+$ helm install my-podinfo oci://ghcr.io/stefanprodan/charts/podinfo --version 6.15.0 -n dso202-helm --set replicaCount=2
+Pulled: ghcr.io/stefanprodan/charts/podinfo:6.15.0
+Digest: sha256:ff3d3e14728f75476ed4d43c14f80d52d81d36bc16906843463d464c6146f0d8
+NAME: my-podinfo
+LAST DEPLOYED: Tue Nov  3 15:31:31 2026
+NAMESPACE: dso202-helm
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+NOTES:
+1. Get the application URL by running these commands:
+  echo "Visit http://127.0.0.1:8080 to use your application"
+  kubectl -n dso202-helm port-forward deploy/my-podinfo 8080:9898
+
+$ helm list -n dso202-helm
+NAME      	NAMESPACE  	REVISION	UPDATED                                	STATUS  	CHART         	APP VERSION
+my-podinfo	dso202-helm	1       	2026-11-03 15:31:31.027721084 +0600 +06	deployed	podinfo-6.15.0	6.15.0     
+
+$ helm uninstall my-podinfo -n dso202-helm
+release "my-podinfo" uninstalled
+
+# ---- a few seconds after the uninstalls: Pods have finished terminating ----
+$ kubectl get all,secrets -n dso202-helm
+No resources found in dso202-helm namespace.
+
+$ helm list -A
+NAME	NAMESPACE	REVISION	UPDATED	STATUS	CHART	APP VERSION
+

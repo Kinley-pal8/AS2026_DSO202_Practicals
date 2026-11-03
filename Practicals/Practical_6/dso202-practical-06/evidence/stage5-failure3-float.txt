@@ -1,0 +1,7 @@
+$ printf 'image:\n  tag: 1.30\n' > tag-float.yaml && cat tag-float.yaml
+image:
+  tag: 1.30
+
+$ helm template webapp-dev ./webapp -f environments/dev.yaml -f tag-float.yaml -s templates/deployment.yaml | grep 'image:'
+          image: "nginx:1.3"
+

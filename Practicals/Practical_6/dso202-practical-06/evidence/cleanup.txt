@@ -1,0 +1,50 @@
+$ helm uninstall webapp-dev -n dso202-dev
+release "webapp-dev" uninstalled
+
+$ helm uninstall webapp-prod -n dso202-prod
+release "webapp-prod" uninstalled
+
+$ helm list -A
+NAME	NAMESPACE	REVISION	UPDATED	STATUS	CHART	APP VERSION
+
+$ kubectl get all,configmap,secrets -n dso202-dev; kubectl get all,configmap,secrets -n dso202-prod
+NAME                              READY   STATUS        RESTARTS   AGE
+pod/webapp-dev-548b675d86-zkkfk   1/1     Terminating   0          2m26s
+pod/webapp-dev-test-connection    0/1     Completed     0          2m51s
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      4m11s
+NAME                               READY   STATUS        RESTARTS   AGE
+pod/webapp-prod-5ff66c99c5-nqwjh   1/1     Terminating   0          2m53s
+pod/webapp-prod-5ff66c99c5-rd2ht   1/1     Terminating   0          2m53s
+pod/webapp-prod-5ff66c99c5-rt4g8   1/1     Terminating   0          2m53s
+pod/webapp-prod-test-connection    0/1     Completed     0          2m47s
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      3m19s
+
+$ kubectl get ns | grep dso202
+dso202-dev           Active   4m11s
+dso202-helm          Active   6m42s
+dso202-prod          Active   3m19s
+
+$ kubectl delete namespace dso202-dev dso202-prod dso202-helm
+namespace "dso202-dev" deleted
+namespace "dso202-prod" deleted
+namespace "dso202-helm" deleted
+
+$ kubectl get ns
+NAME                 STATUS   AGE
+default              Active   11m
+kube-node-lease      Active   11m
+kube-public          Active   11m
+kube-system          Active   11m
+local-path-storage   Active   11m
+
+$ kind delete cluster --name dso202-p6 --kubeconfig $KUBECONFIG
+Deleting cluster "dso202-p6" ...
+Deleted nodes: ["dso202-p6-control-plane" "dso202-p6-worker" "dso202-p6-worker2"]
+
+$ kind get clusters
+dso202
+

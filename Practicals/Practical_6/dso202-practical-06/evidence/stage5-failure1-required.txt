@@ -1,0 +1,39 @@
+$ helm template webapp-dev ./webapp
+Error: execution error at (webapp/templates/tests/test-connection.yaml:10:8): page.environment must be set (dev, staging or prod)
+
+Use --debug flag to render out invalid YAML
+
+$ helm lint ./webapp; echo "exit code: $?"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+==> Linting ./webapp
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+exit code: 0
+
+$ helm lint --strict ./webapp; echo "exit code: $?"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+level=WARN msg="missing required values" message="page.environment must be set (dev, staging or prod)"
+==> Linting ./webapp
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+exit code: 0
+

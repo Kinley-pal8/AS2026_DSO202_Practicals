@@ -1,0 +1,12 @@
+$ for env in dev prod; do helm lint ./webapp -f environments/$env.yaml && helm template webapp-$env ./webapp -f environments/$env.yaml > /dev/null && echo "$env: ok"; done
+==> Linting ./webapp
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+dev: ok
+==> Linting ./webapp
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+prod: ok
+

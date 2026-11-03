@@ -1,0 +1,65 @@
+$ helm status my-podinfo -n dso202-helm
+NAME: my-podinfo
+LAST DEPLOYED: Tue Nov  3 15:30:59 2026
+NAMESPACE: dso202-helm
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+RESOURCES:
+==> v1/Service
+NAME         TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)             AGE
+my-podinfo   ClusterIP   10.96.57.19   <none>        9898/TCP,9999/TCP   14s
+
+==> v1/Deployment
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+my-podinfo   2/2     2            2           14s
+
+==> v1/Pod(related)
+NAME                          READY   STATUS    RESTARTS   AGE
+my-podinfo-5f9df7f848-27kxm   1/1     Running   0          14s
+my-podinfo-5f9df7f848-lnn67   1/1     Running   0          14s
+
+
+NOTES:
+1. Get the application URL by running these commands:
+  echo "Visit http://127.0.0.1:8080 to use your application"
+  kubectl -n dso202-helm port-forward deploy/my-podinfo 8080:9898
+
+$ helm get values my-podinfo -n dso202-helm
+USER-SUPPLIED VALUES:
+replicaCount: 2
+ui:
+  message: Hello from DSO202
+
+$ helm get values my-podinfo -n dso202-helm --all | head -5
+COMPUTED VALUES:
+affinity: {}
+backends: []
+cache: ""
+certificate:
+
+$ helm get manifest my-podinfo -n dso202-helm | grep -E '^(# Source|kind:)'
+# Source: podinfo/templates/service.yaml
+kind: Service
+# Source: podinfo/templates/deployment.yaml
+kind: Deployment
+
+$ kubectl get secrets -n dso202-helm --show-labels
+NAME                               TYPE                 DATA   AGE   LABELS
+sh.helm.release.v1.my-podinfo.v1   helm.sh/release.v1   1      14s   modifiedAt=1793698262,name=my-podinfo,owner=helm,status=deployed,version=1
+
+$ kubectl get secret sh.helm.release.v1.my-podinfo.v1 -n dso202-helm -o jsonpath='{.data.release}' | base64 -d | base64 -d | gunzip | jq '{name, namespace, version, status: .info.status, apply_method, values: .config}'
+{
+  "name": "my-podinfo",
+  "namespace": "dso202-helm",
+  "version": 1,
+  "status": "deployed",
+  "apply_method": "ssa",
+  "values": {
+    "replicaCount": 2,
+    "ui": {
+      "message": "Hello from DSO202"
+    }
+  }
+}
+

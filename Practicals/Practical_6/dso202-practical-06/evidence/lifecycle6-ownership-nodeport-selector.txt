@@ -1,0 +1,139 @@
+# ---- (a) Helm refuses to adopt an object it did not create ----
+$ kubectl create namespace dso202-staging
+namespace/dso202-staging created
+
+$ kubectl create configmap webapp-staging -n dso202-staging --from-literal=owner=someone-else
+configmap/webapp-staging created
+
+$ helm install webapp-staging ./webapp -n dso202-staging --set page.environment=staging
+Error: INSTALLATION FAILED: unable to continue with install: ConfigMap "webapp-staging" in namespace "dso202-staging" exists and cannot be imported into the current release: invalid ownership metadata; label validation error: missing key "app.kubernetes.io/managed-by": must be set to "Helm"; annotation validation error: missing key "meta.helm.sh/release-name": must be set to "webapp-staging"; annotation validation error: missing key "meta.helm.sh/release-namespace": must be set to "dso202-staging"
+
+$ helm list -n dso202-staging
+NAME	NAMESPACE	REVISION	UPDATED	STATUS	CHART	APP VERSION
+
+$ kubectl get configmap webapp-staging -n dso202-staging -o jsonpath='{.data}'; echo
+{"owner":"someone-else"}
+
+$ kubectl delete namespace dso202-staging
+namespace "dso202-staging" deleted
+
+# ---- (b) two Services cannot hold the same NodePort ----
+$ helm install webapp-dev2 ./webapp -f environments/dev.yaml -n dso202-dev2 --create-namespace
+Error: INSTALLATION FAILED: server-side apply failed for object dso202-dev2/webapp-dev2 /v1, Kind=Service: Service "webapp-dev2" is invalid: spec.ports[0].nodePort: Invalid value: 30080: provided port is already allocated
+
+$ helm uninstall webapp-dev2 -n dso202-dev2 && kubectl delete namespace dso202-dev2
+release "webapp-dev2" uninstalled
+namespace "dso202-dev2" deleted
+
+# ---- (c) nameOverride on an existing release: it renames objects, so Helm tries to CREATE new ones ----
+$ helm template webapp-dev ./webapp -f environments/dev.yaml --set nameOverride=site -s templates/deployment.yaml | grep -A3 'matchLabels:'
+    matchLabels:
+      app.kubernetes.io/name: site
+      app.kubernetes.io/instance: webapp-dev
+  template:
+
+$ helm upgrade webapp-dev ./webapp -f environments/dev.yaml -n dso202-dev --set nameOverride=site
+level=WARN msg="upgrade failed" name=webapp-dev error="failed to create resource: server-side apply failed for object dso202-dev/webapp-dev-site /v1, Kind=Service: Service \"webapp-dev-site\" is invalid: spec.ports[0].nodePort: Invalid value: 30080: provided port is already allocated"
+Error: UPGRADE FAILED: failed to create resource: server-side apply failed for object dso202-dev/webapp-dev-site /v1, Kind=Service: Service "webapp-dev-site" is invalid: spec.ports[0].nodePort: Invalid value: 30080: provided port is already allocated
+
+$ helm history webapp-dev -n dso202-dev | cut -c1-120
+REVISION	UPDATED                 	STATUS    	CHART       	APP VERSION	DESCRIPTION                                       
+1       	Tue Nov  3 15:34:47 2026	superseded	webapp-0.1.0	1.30-alpine	Install complete                                  
+2       	Tue Nov  3 15:35:09 2026	superseded	webapp-0.1.0	1.30-alpine	Upgrade complete                                  
+3       	Tue Nov  3 15:35:16 2026	deployed  	webapp-0.1.0	1.30-alpine	Rollback to 1                                     
+4       	Tue Nov  3 15:36:59 2026	failed    	webapp-0.1.0	1.30-alpine	Upgrade "webapp-dev" failed: failed to create reso
+
+$ curl -s -o /dev/null -w 'HTTP %{http_code}\n' http://localhost:30080
+HTTP 200
+
+$ kubectl get deploy,svc -n dso202-dev -o wide
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES              SELECTOR
+deployment.apps/webapp-dev   1/1     1            1           2m12s   nginx        nginx:1.30-alpine   app.kubernetes.io/instance=webapp-dev,app.kubernetes.io/name=webapp
+
+NAME                 TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE     SELECTOR
+service/webapp-dev   NodePort   10.96.171.106   <none>        80:30080/TCP   2m12s   app.kubernetes.io/instance=webapp-dev,app.kubernetes.io/name=webapp
+
+$ kubectl get configmap,svc,deploy -n dso202-dev   # what did the failed upgrade leave behind?
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      3m40s
+configmap/webapp-dev         1      2m24s
+configmap/webapp-dev-site    1      12s
+
+NAME                 TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+service/webapp-dev   NodePort   10.96.171.106   <none>        80:30080/TCP   2m24s
+
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/webapp-dev   1/1     1            1           2m24s
+
+# ---- (d) changing ONLY a selector label (name pinned with fullnameOverride) ----
+$ helm template webapp-dev ./webapp -f environments/dev.yaml --set nameOverride=site --set fullnameOverride=webapp-dev -s templates/deployment.yaml | grep -E '^  name:|app.kubernetes.io/name' | head -3
+  name: webapp-dev
+    app.kubernetes.io/name: site
+      app.kubernetes.io/name: site
+
+$ helm upgrade webapp-dev ./webapp -f environments/dev.yaml -n dso202-dev --set nameOverride=site --set fullnameOverride=webapp-dev
+level=WARN msg="upgrade failed" name=webapp-dev error="server-side apply failed for object dso202-dev/webapp-dev apps/v1, Kind=Deployment: Deployment.apps \"webapp-dev\" is invalid: spec.selector: Invalid value: {\"matchLabels\":{\"app.kubernetes.io/instance\":\"webapp-dev\",\"app.kubernetes.io/name\":\"site\"}}: field is immutable"
+Error: UPGRADE FAILED: server-side apply failed for object dso202-dev/webapp-dev apps/v1, Kind=Deployment: Deployment.apps "webapp-dev" is invalid: spec.selector: Invalid value: {"matchLabels":{"app.kubernetes.io/instance":"webapp-dev","app.kubernetes.io/name":"site"}}: field is immutable
+
+$ curl -s -o /dev/null -w 'HTTP %{http_code}\n' http://localhost:30080
+HTTP 200
+
+$ kubectl get deploy,svc,configmap -n dso202-dev -o wide
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES              SELECTOR
+deployment.apps/webapp-dev   1/1     1            1           2m24s   nginx        nginx:1.30-alpine   app.kubernetes.io/instance=webapp-dev,app.kubernetes.io/name=webapp
+
+NAME                 TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE     SELECTOR
+service/webapp-dev   NodePort   10.96.171.106   <none>        80:30080/TCP   2m24s   app.kubernetes.io/instance=webapp-dev,app.kubernetes.io/name=site
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      3m40s
+configmap/webapp-dev         1      2m24s
+configmap/webapp-dev-site    1      12s
+
+# ---- the Service selector was changed before the Deployment was rejected ----
+$ kubectl get endpointslices -n dso202-dev -l kubernetes.io/service-name=webapp-dev
+NAME               ADDRESSTYPE   PORTS     ENDPOINTS   AGE
+webapp-dev-q6xqt   IPv4          <unset>   <unset>     2m35s
+
+$ curl -s -m 5 -o /dev/null -w 'HTTP %{http_code}\n' http://localhost:30080; echo "curl exit code: $?"
+HTTP 000
+curl exit code: 56
+
+$ helm history webapp-dev -n dso202-dev | cut -c1-120
+REVISION	UPDATED                 	STATUS    	CHART       	APP VERSION	DESCRIPTION                                       
+1       	Tue Nov  3 15:34:47 2026	superseded	webapp-0.1.0	1.30-alpine	Install complete                                  
+2       	Tue Nov  3 15:35:09 2026	superseded	webapp-0.1.0	1.30-alpine	Upgrade complete                                  
+3       	Tue Nov  3 15:35:16 2026	deployed  	webapp-0.1.0	1.30-alpine	Rollback to 1                                     
+4       	Tue Nov  3 15:36:59 2026	failed    	webapp-0.1.0	1.30-alpine	Upgrade "webapp-dev" failed: failed to create reso
+5       	Tue Nov  3 15:37:11 2026	failed    	webapp-0.1.0	1.30-alpine	Upgrade "webapp-dev" failed: server-side apply fai
+
+# ---- recovery: roll back to the last good revision ----
+$ helm rollback webapp-dev 3 -n dso202-dev --wait
+Rollback was a success! Happy Helming!
+
+$ kubectl get svc webapp-dev -n dso202-dev -o wide
+NAME         TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE     SELECTOR
+webapp-dev   NodePort   10.96.171.106   <none>        80:30080/TCP   2m35s   app.kubernetes.io/instance=webapp-dev,app.kubernetes.io/name=webapp
+
+$ kubectl get endpointslices -n dso202-dev -l kubernetes.io/service-name=webapp-dev
+NAME               ADDRESSTYPE   PORTS   ENDPOINTS    AGE
+webapp-dev-q6xqt   IPv4          80      10.244.2.9   2m35s
+
+$ curl -s -o /dev/null -w 'HTTP %{http_code}\n' http://localhost:30080
+HTTP 200
+
+$ kubectl get configmap -n dso202-dev   # webapp-dev-site from the failed upgrade in (c)
+NAME               DATA   AGE
+kube-root-ca.crt   1      3m52s
+webapp-dev         1      2m36s
+webapp-dev-site    1      24s
+
+$ kubectl get configmap webapp-dev-site -n dso202-dev -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by} {.metadata.annotations.meta\.helm\.sh/release-name}'; echo
+Helm webapp-dev
+
+$ helm get manifest webapp-dev -n dso202-dev | grep -c webapp-dev-site || true
+0
+
+$ kubectl delete configmap webapp-dev-site -n dso202-dev
+configmap "webapp-dev-site" deleted from dso202-dev namespace
+
