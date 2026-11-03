@@ -1,0 +1,72 @@
+$ kubectl get ns
+NAME                 STATUS   AGE
+default              Active   3m32s
+kube-node-lease      Active   3m32s
+kube-public          Active   3m32s
+kube-system          Active   3m32s
+local-path-storage   Active   3m27s
+webapp-dev           Active   2m51s
+webapp-prod          Active   82s
+webapp-qa            Active   47s
+webapp-sandbox       Active   15s
+webapp-staging       Active   83s
+
+$ kubectl get deploy,svc,cm -A -l app.kubernetes.io/name=webapp
+NAMESPACE        NAME                             READY   UP-TO-DATE   AVAILABLE   AGE
+webapp-dev       deployment.apps/webapp           1/1     1            1           2m51s
+webapp-prod      deployment.apps/webapp           3/3     3            3           82s
+webapp-qa        deployment.apps/webapp           2/2     2            2           47s
+webapp-sandbox   deployment.apps/sandbox-webapp   1/1     1            1           15s
+webapp-staging   deployment.apps/webapp           2/2     2            2           82s
+
+NAMESPACE        NAME                     TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+webapp-dev       service/webapp           ClusterIP   10.96.149.205   <none>        80/TCP    2m51s
+webapp-prod      service/webapp           ClusterIP   10.96.218.231   <none>        80/TCP    82s
+webapp-qa        service/webapp           ClusterIP   10.96.179.179   <none>        80/TCP    47s
+webapp-sandbox   service/sandbox-webapp   ClusterIP   10.96.62.196    <none>        80/TCP    15s
+webapp-staging   service/webapp           ClusterIP   10.96.207.39    <none>        80/TCP    82s
+
+NAMESPACE        NAME                                       DATA   AGE
+webapp-dev       configmap/web-content-hchfg967gd           1      2m51s
+webapp-dev       configmap/web-content-kg9fgb575f           1      119s
+webapp-prod      configmap/web-content-bg6bk47k7d           1      82s
+webapp-qa        configmap/web-content-dk4bm25gh7           1      47s
+webapp-sandbox   configmap/sandbox-web-content-8ddgb58854   1      15s
+webapp-staging   configmap/web-content-44ktch299h           1      83s
+
+$ kubectl get pods -A -l app.kubernetes.io/name=webapp -o wide
+NAMESPACE        NAME                              READY   STATUS    RESTARTS   AGE    IP           NODE            NOMINATED NODE   READINESS GATES
+webapp-dev       webapp-6b6b5699b5-279x5           1/1     Running   0          119s   10.244.2.3   worker-node-2   <none>           <none>
+webapp-prod      webapp-9c4d868d8-5swzg            1/1     Running   0          82s    10.244.2.5   worker-node-2   <none>           <none>
+webapp-prod      webapp-9c4d868d8-9gzb8            1/1     Running   0          82s    10.244.1.3   worker-node-1   <none>           <none>
+webapp-prod      webapp-9c4d868d8-mdqrw            1/1     Running   0          82s    10.244.2.6   worker-node-2   <none>           <none>
+webapp-qa        webapp-76477bd8-9sn85             1/1     Running   0          47s    10.244.2.7   worker-node-2   <none>           <none>
+webapp-qa        webapp-76477bd8-tpqhw             1/1     Running   0          47s    10.244.1.4   worker-node-1   <none>           <none>
+webapp-sandbox   sandbox-webapp-7fb5f85cfc-62q9w   1/1     Running   0          15s    10.244.1.5   worker-node-1   <none>           <none>
+webapp-staging   webapp-b5448c4bf-klfs6            1/1     Running   0          82s    10.244.1.2   worker-node-1   <none>           <none>
+webapp-staging   webapp-b5448c4bf-t7qbx            1/1     Running   0          82s    10.244.2.4   worker-node-2   <none>           <none>
+
+$ kubectl get events -A --field-selector type=Warning
+NAMESPACE            LAST SEEN   TYPE      REASON             OBJECT                                        MESSAGE
+kube-system          3m23s       Warning   FailedScheduling   pod/coredns-589f44dc88-vd8n5                  0/1 nodes are available: 1 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
+kube-system          3m11s       Warning   Unhealthy          pod/coredns-589f44dc88-vd8n5                  Readiness probe failed: Get "http://10.244.0.3:8181/ready": dial tcp 10.244.0.3:8181: connect: connection refused
+kube-system          3m11s       Warning   Unhealthy          pod/coredns-589f44dc88-vd8n5                  Readiness probe failed: HTTP probe failed with statuscode: 503
+kube-system          3m23s       Warning   FailedScheduling   pod/coredns-589f44dc88-x7mv7                  0/1 nodes are available: 1 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
+kube-system          3m11s       Warning   Unhealthy          pod/coredns-589f44dc88-x7mv7                  Readiness probe failed: Get "http://10.244.0.4:8181/ready": dial tcp 10.244.0.4:8181: connect: connection refused
+kube-system          3m11s       Warning   Unhealthy          pod/coredns-589f44dc88-x7mv7                  Readiness probe failed: HTTP probe failed with statuscode: 503
+kube-system          3m25s       Warning   NodeNotReady       pod/etcd-control-plane                        Node is not ready
+kube-system          3m25s       Warning   NodeNotReady       pod/kube-apiserver-control-plane              Node is not ready
+kube-system          3m25s       Warning   NodeNotReady       pod/kube-controller-manager-control-plane     Node is not ready
+kube-system          3m25s       Warning   NodeNotReady       pod/kube-scheduler-control-plane              Node is not ready
+local-path-storage   3m23s       Warning   FailedScheduling   pod/local-path-provisioner-855c7b7774-6jbm4   0/1 nodes are available: 1 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
+webapp-dev           118s        Warning   Unhealthy          pod/webapp-6b6b5699b5-279x5                   Readiness probe failed: Get "http://10.244.2.3:80/": dial tcp 10.244.2.3:80: connect: connection refused
+webapp-dev           2m50s       Warning   Unhealthy          pod/webapp-76478f765-kwbns                    Readiness probe failed: Get "http://10.244.2.2:80/": dial tcp 10.244.2.2:80: connect: connection refused
+webapp-prod          81s         Warning   Unhealthy          pod/webapp-9c4d868d8-5swzg                    Readiness probe failed: Get "http://10.244.2.5:80/": dial tcp 10.244.2.5:80: connect: connection refused
+webapp-prod          81s         Warning   Unhealthy          pod/webapp-9c4d868d8-9gzb8                    Readiness probe failed: Get "http://10.244.1.3:80/": dial tcp 10.244.1.3:80: connect: connection refused
+webapp-prod          81s         Warning   Unhealthy          pod/webapp-9c4d868d8-mdqrw                    Readiness probe failed: Get "http://10.244.2.6:80/": dial tcp 10.244.2.6:80: connect: connection refused
+webapp-qa            46s         Warning   Unhealthy          pod/webapp-76477bd8-9sn85                     Readiness probe failed: Get "http://10.244.2.7:80/": dial tcp 10.244.2.7:80: connect: connection refused
+webapp-qa            46s         Warning   Unhealthy          pod/webapp-76477bd8-tpqhw                     Readiness probe failed: Get "http://10.244.1.4:80/": dial tcp 10.244.1.4:80: connect: connection refused
+webapp-sandbox       14s         Warning   Unhealthy          pod/sandbox-webapp-7fb5f85cfc-62q9w           Readiness probe failed: Get "http://10.244.1.5:80/": dial tcp 10.244.1.5:80: connect: connection refused
+webapp-staging       81s         Warning   Unhealthy          pod/webapp-b5448c4bf-klfs6                    Readiness probe failed: Get "http://10.244.1.2:80/": dial tcp 10.244.1.2:80: connect: connection refused
+webapp-staging       81s         Warning   Unhealthy          pod/webapp-b5448c4bf-t7qbx                    Readiness probe failed: Get "http://10.244.2.4:80/": dial tcp 10.244.2.4:80: connect: connection refused
+

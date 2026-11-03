@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: webapp-staging
+
+resources:
+  - ../../base
+  - namespace.yaml
+
+labels:
+  - pairs:
+      environment: staging
+    includeSelectors: false
+    includeTemplates: true
+
+commonAnnotations:
+  training.example.com/stage: staging
+
+replicas:
+  - name: webapp
+    count: 2
+
+# Staging trials the next nginx release before prod.
+images:
+  - name: nginx
+    newTag: 1.31-alpine
+
+configMapGenerator:
+  - name: web-content
+    behavior: replace
+    files:
+      - index.html

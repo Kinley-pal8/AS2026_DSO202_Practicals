@@ -1,0 +1,122 @@
+$ diff -u evidence/rendered/webapp-dev.yaml evidence/rendered/webapp-prod.yaml || true
+--- evidence/rendered/webapp-dev.yaml	2026-10-23 10:47:54.699004147 +0600
++++ evidence/rendered/webapp-prod.yaml	2026-10-23 10:47:54.803007344 +0600
+@@ -2,44 +2,44 @@
+ kind: Namespace
+ metadata:
+   annotations:
+-    training.example.com/stage: development
++    training.example.com/stage: production
+   labels:
+-    environment: dev
+-  name: webapp-dev
++    environment: prod
++  name: webapp-prod
+ ---
+ apiVersion: v1
+ data:
+   index.html: |
+     <!doctype html>
+     <html>
+-      <head><title>webapp (dev)</title></head>
++      <head><title>webapp (prod)</title></head>
+       <body>
+-        <h1>DEV environment</h1>
+-        <p>Served from namespace webapp-dev by the webapp overlay "dev".</p>
++        <h1>PROD environment</h1>
++        <p>Served from namespace webapp-prod by the webapp overlay "prod".</p>
+       </body>
+     </html>
+ kind: ConfigMap
+ metadata:
+   annotations:
+-    training.example.com/stage: development
++    training.example.com/stage: production
+   labels:
+     app.kubernetes.io/name: webapp
+     app.kubernetes.io/part-of: dso202-practical-05
+-    environment: dev
+-  name: web-content-hchfg967gd
+-  namespace: webapp-dev
++    environment: prod
++  name: web-content-bg6bk47k7d
++  namespace: webapp-prod
+ ---
+ apiVersion: v1
+ kind: Service
+ metadata:
+   annotations:
+-    training.example.com/stage: development
++    training.example.com/stage: production
+   labels:
+     app.kubernetes.io/name: webapp
+     app.kubernetes.io/part-of: dso202-practical-05
+-    environment: dev
++    environment: prod
+   name: webapp
+-  namespace: webapp-dev
++  namespace: webapp-prod
+ spec:
+   ports:
+   - name: http
+@@ -55,15 +55,15 @@
+ kind: Deployment
+ metadata:
+   annotations:
+-    training.example.com/stage: development
++    training.example.com/stage: production
+   labels:
+     app.kubernetes.io/name: webapp
+     app.kubernetes.io/part-of: dso202-practical-05
+-    environment: dev
++    environment: prod
+   name: webapp
+-  namespace: webapp-dev
++  namespace: webapp-prod
+ spec:
+-  replicas: 1
++  replicas: 3
+   selector:
+     matchLabels:
+       app.kubernetes.io/component: web
+@@ -72,15 +72,15 @@
+   template:
+     metadata:
+       annotations:
+-        training.example.com/stage: development
++        training.example.com/stage: production
+       labels:
+         app.kubernetes.io/component: web
+         app.kubernetes.io/name: webapp
+         app.kubernetes.io/part-of: dso202-practical-05
+-        environment: dev
++        environment: prod
+     spec:
+       containers:
+-      - image: nginx:1.30-alpine
++      - image: nginx:1.31-alpine
+         name: nginx
+         ports:
+         - containerPort: 80
+@@ -92,16 +92,16 @@
+           periodSeconds: 5
+         resources:
+           limits:
++            cpu: 250m
++            memory: 128Mi
++          requests:
+             cpu: 100m
+             memory: 64Mi
+-          requests:
+-            cpu: 50m
+-            memory: 32Mi
+         volumeMounts:
+         - mountPath: /usr/share/nginx/html
+           name: content
+           readOnly: true
+       volumes:
+       - configMap:
+-          name: web-content-hchfg967gd
++          name: web-content-bg6bk47k7d
+         name: content
+

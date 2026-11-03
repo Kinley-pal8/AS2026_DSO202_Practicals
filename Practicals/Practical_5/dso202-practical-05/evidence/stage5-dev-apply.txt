@@ -1,0 +1,10 @@
+$ kubectl apply -k examples/webapp/overlays/dev
+namespace/webapp-dev created
+configmap/web-content-hchfg967gd created
+service/webapp created
+deployment.apps/webapp created
+
+$ kubectl rollout status deployment/webapp -n webapp-dev --timeout=120s
+Waiting for deployment "webapp" rollout to finish: 0 of 1 updated replicas are available...
+deployment "webapp" successfully rolled out
+

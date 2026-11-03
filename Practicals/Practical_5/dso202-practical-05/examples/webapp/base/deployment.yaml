@@ -1,0 +1,45 @@
+# Base Deployment, shared unchanged by every overlay. Environment-specific
+# values (namespace, replicas, image tag, resources, labels, page content)
+# are layered on by the overlays; nothing here mentions an environment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webapp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: web
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.30-alpine
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          volumeMounts:
+            - name: content
+              mountPath: /usr/share/nginx/html
+              readOnly: true
+      volumes:
+        # "web-content" is the generator's logical name. Kustomize rewrites
+        # this reference to the hashed name (web-content-<hash>) at render time.
+        - name: content
+          configMap:
+            name: web-content

@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Every namespaced resource is placed in webapp-dev.
+namespace: webapp-dev
+
+resources:
+  - ../../base
+  - namespace.yaml
+
+# Environment label on every object and on pod templates. Selectors are
+# left alone (includeSelectors: false) because Deployment selectors are
+# immutable, so adding to them later would break `kubectl apply`.
+labels:
+  - pairs:
+      environment: dev
+    includeSelectors: false
+    includeTemplates: true
+
+commonAnnotations:
+  training.example.com/stage: development
+
+replicas:
+  - name: webapp
+    count: 1
+
+images:
+  - name: nginx
+    newTag: 1.30-alpine
+
+# Same generator name as the base; "replace" swaps in the dev page.
+configMapGenerator:
+  - name: web-content
+    behavior: replace
+    files:
+      - index.html

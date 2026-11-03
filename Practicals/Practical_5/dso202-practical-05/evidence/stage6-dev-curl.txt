@@ -1,0 +1,39 @@
+$ kubectl port-forward -n webapp-dev service/webapp 8080:80   # (background)
+
+$ curl -s http://127.0.0.1:8080
+<html>
+<head><title>404 Not Found</title></head>
+<body>
+<center><h1>404 Not Found</h1></center>
+<hr><center>nginx</center>
+</body>
+</html>
+
+(port-forward stopped)
+# Attempt 1 used the guide's port 8080 and got a 404 from a different nginx.
+# Diagnosis:
+
+$ ss -ltnp | grep ':8080 '
+LISTEN 0      4096         0.0.0.0:8080       0.0.0.0:*   
+
+$ docker ps --format '{{.Names}} {{.Ports}}' | grep 8080
+dso202-control-plane 0.0.0.0:30080->30080/tcp, 0.0.0.0:8080->80/tcp, 0.0.0.0:8443->443/tcp, 127.0.0.1:33759->6443/tcp
+
+# Host port 8080 is already published by the Practical 1 cluster (dso202-control-plane),
+# so port-forward could not bind it. Attempt 2 uses local port 18080.
+
+$ kubectl port-forward -n webapp-dev service/webapp 18080:80   # run in background
+Forwarding from 127.0.0.1:18080 -> 80
+Forwarding from [::1]:18080 -> 80
+
+$ curl -s http://127.0.0.1:18080
+<!doctype html>
+<html>
+  <head><title>webapp (dev)</title></head>
+  <body>
+    <h1>DEV environment</h1>
+    <p>Served from namespace webapp-dev by the webapp overlay "dev".</p>
+  </body>
+</html>
+
+(port-forward stopped)

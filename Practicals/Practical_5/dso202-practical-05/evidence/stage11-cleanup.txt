@@ -1,0 +1,47 @@
+$ kubectl delete -k examples/webapp/overlays/dev
+namespace "webapp-dev" deleted
+configmap "web-content-kg9fgb575f" deleted from webapp-dev namespace
+service "webapp" deleted from webapp-dev namespace
+deployment.apps "webapp" deleted from webapp-dev namespace
+
+$ kubectl delete -k examples/webapp/overlays/staging
+namespace "webapp-staging" deleted
+configmap "web-content-44ktch299h" deleted from webapp-staging namespace
+service "webapp" deleted from webapp-staging namespace
+deployment.apps "webapp" deleted from webapp-staging namespace
+
+$ kubectl delete -k examples/webapp/overlays/prod
+namespace "webapp-prod" deleted
+configmap "web-content-bg6bk47k7d" deleted from webapp-prod namespace
+service "webapp" deleted from webapp-prod namespace
+deployment.apps "webapp" deleted from webapp-prod namespace
+
+$ kubectl delete -k examples/webapp/overlays/qa
+namespace "webapp-qa" deleted
+configmap "web-content-dk4bm25gh7" deleted from webapp-qa namespace
+service "webapp" deleted from webapp-qa namespace
+deployment.apps "webapp" deleted from webapp-qa namespace
+
+$ kubectl delete -k examples/webapp/overlays/sandbox
+namespace "webapp-sandbox" deleted
+configmap "sandbox-web-content-8ddgb58854" deleted from webapp-sandbox namespace
+service "sandbox-webapp" deleted from webapp-sandbox namespace
+deployment.apps "sandbox-webapp" deleted from webapp-sandbox namespace
+
+$ kubectl get ns | grep 'webapp-' || true
+
+$ kubectl get ns
+NAME                 STATUS   AGE
+default              Active   3m58s
+kube-node-lease      Active   3m58s
+kube-public          Active   3m58s
+kube-system          Active   3m58s
+local-path-storage   Active   3m53s
+
+$ kind delete cluster --name dso202-p5 --kubeconfig $KUBECONFIG
+Deleting cluster "dso202-p5" ...
+Deleted nodes: ["dso202-p5-control-plane" "dso202-p5-worker2" "dso202-p5-worker"]
+
+$ kind get clusters
+dso202
+

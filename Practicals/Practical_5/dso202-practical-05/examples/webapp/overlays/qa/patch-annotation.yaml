@@ -1,0 +1,7 @@
+# JSON 6902 patch (RFC 6902), applied only to the target named in
+# kustomization.yaml (apps/v1 Deployment "webapp"). The "/" inside the
+# annotation key must be escaped as "~1" in a JSON Pointer (RFC 6901);
+# unescaped, it is read as a deeper path and the operation fails.
+- op: add
+  path: /metadata/annotations/training.example.com~1owner
+  value: qa-team

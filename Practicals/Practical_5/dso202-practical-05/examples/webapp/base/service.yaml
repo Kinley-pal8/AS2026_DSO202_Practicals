@@ -1,0 +1,14 @@
+# Base Service. The selector is extended by the `labels` transformer in
+# kustomization.yaml, so it always matches the Deployment's pods.
+apiVersion: v1
+kind: Service
+metadata:
+  name: webapp
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

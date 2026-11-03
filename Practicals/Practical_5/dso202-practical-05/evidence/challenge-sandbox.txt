@@ -1,0 +1,148 @@
+$ kubectl kustomize examples/webapp/overlays/sandbox
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    environment: sandbox
+  name: webapp-sandbox
+---
+apiVersion: v1
+data:
+  index.html: |
+    <!doctype html>
+    <html>
+      <head><title>webapp (sandbox)</title></head>
+      <body>
+        <h1>SANDBOX environment</h1>
+        <p>Every object name here carries the "sandbox-" prefix.</p>
+      </body>
+    </html>
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/name: webapp
+    app.kubernetes.io/part-of: dso202-practical-05
+    environment: sandbox
+  name: sandbox-web-content-8ddgb58854
+  namespace: webapp-sandbox
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/name: webapp
+    app.kubernetes.io/part-of: dso202-practical-05
+    environment: sandbox
+  name: sandbox-webapp
+  namespace: webapp-sandbox
+spec:
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
+  selector:
+    app.kubernetes.io/component: web
+    app.kubernetes.io/name: webapp
+    app.kubernetes.io/part-of: dso202-practical-05
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/name: webapp
+    app.kubernetes.io/part-of: dso202-practical-05
+    environment: sandbox
+  name: sandbox-webapp
+  namespace: webapp-sandbox
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: web
+      app.kubernetes.io/name: webapp
+      app.kubernetes.io/part-of: dso202-practical-05
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: web
+        app.kubernetes.io/name: webapp
+        app.kubernetes.io/part-of: dso202-practical-05
+        environment: sandbox
+    spec:
+      containers:
+      - image: nginx:1.30-alpine
+        name: nginx
+        ports:
+        - containerPort: 80
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /
+            port: http
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: 100m
+            memory: 64Mi
+          requests:
+            cpu: 50m
+            memory: 32Mi
+        volumeMounts:
+        - mountPath: /usr/share/nginx/html
+          name: content
+          readOnly: true
+      volumes:
+      - configMap:
+          name: sandbox-web-content-8ddgb58854
+        name: content
+
+$ kubectl kustomize examples/webapp/overlays/sandbox | grep -E '^kind:|^  name:|^  namespace:|name: .*web-content|^      - image'
+kind: Namespace
+  name: webapp-sandbox
+kind: ConfigMap
+  name: sandbox-web-content-8ddgb58854
+  namespace: webapp-sandbox
+kind: Service
+  name: sandbox-webapp
+  namespace: webapp-sandbox
+kind: Deployment
+  name: sandbox-webapp
+  namespace: webapp-sandbox
+      - image: nginx:1.30-alpine
+          name: sandbox-web-content-8ddgb58854
+
+$ kubectl apply -k examples/webapp/overlays/sandbox
+namespace/webapp-sandbox created
+configmap/sandbox-web-content-8ddgb58854 created
+service/sandbox-webapp created
+deployment.apps/sandbox-webapp created
+
+$ kubectl rollout status deployment/sandbox-webapp -n webapp-sandbox --timeout=120s
+Waiting for deployment "sandbox-webapp" rollout to finish: 0 of 1 updated replicas are available...
+deployment "sandbox-webapp" successfully rolled out
+
+$ kubectl get all,configmap -n webapp-sandbox
+NAME                                  READY   STATUS    RESTARTS   AGE
+pod/sandbox-webapp-7fb5f85cfc-62q9w   1/1     Running   0          2s
+
+NAME                     TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/sandbox-webapp   ClusterIP   10.96.62.196   <none>        80/TCP    2s
+
+NAME                             READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/sandbox-webapp   1/1     1            1           2s
+
+NAME                                        DESIRED   CURRENT   READY   AGE
+replicaset.apps/sandbox-webapp-7fb5f85cfc   1         1         1       2s
+
+NAME                                       DATA   AGE
+configmap/kube-root-ca.crt                 1      2s
+configmap/sandbox-web-content-8ddgb58854   1      2s
+
+$ kubectl get endpointslices -n webapp-sandbox
+NAME                   ADDRESSTYPE   PORTS   ENDPOINTS    AGE
+sandbox-webapp-n9jv8   IPv4          80      10.244.1.5   2s
+
+$ kubectl exec -n webapp-sandbox deploy/sandbox-webapp -- wget -qO- http://sandbox-webapp/ | grep '<h1>'
+    <h1>SANDBOX environment</h1>
+

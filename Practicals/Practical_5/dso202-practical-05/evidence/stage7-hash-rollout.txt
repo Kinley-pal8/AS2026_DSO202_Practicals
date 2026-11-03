@@ -1,0 +1,92 @@
+# ---- BEFORE the content change ----
+$ kubectl get configmap -n webapp-dev
+NAME                     DATA   AGE
+kube-root-ca.crt         1      51s
+web-content-hchfg967gd   1      51s
+
+$ kubectl get pods -n webapp-dev -o wide
+NAME                     READY   STATUS    RESTARTS   AGE   IP           NODE            NOMINATED NODE   READINESS GATES
+webapp-76478f765-kwbns   1/1     Running   0          51s   10.244.2.2   worker-node-2   <none>           <none>
+
+$ kubectl get rs -n webapp-dev
+NAME               DESIRED   CURRENT   READY   AGE
+webapp-76478f765   1         1         1       51s
+
+$ kubectl kustomize examples/webapp/overlays/dev | grep 'name: web-content'
+  name: web-content-hchfg967gd
+          name: web-content-hchfg967gd
+
+# ---- Edited examples/webapp/overlays/dev/index.html ----
+$ grep '<h1>' examples/webapp/overlays/dev/index.html
+    <h1>DEV v2 — configuration changed</h1>
+
+$ kubectl kustomize examples/webapp/overlays/dev | grep 'name: web-content'
+  name: web-content-kg9fgb575f
+          name: web-content-kg9fgb575f
+
+# kubectl diff, filtered to the meaningful +/- lines (server-managed metadata removed)
+$ kubectl diff -k examples/webapp/overlays/dev | grep -E '^[-+] ' | grep -vE 'generation|uid|resourceVersion|creationTimestamp|managedFields|time:|manager|operation|apiVersion: v1$|fieldsType' || true
+-          name: web-content-hchfg967gd
++          name: web-content-kg9fgb575f
++  index.html: |
++    <!doctype html>
++    <html>
++      <head><title>webapp (dev)</title></head>
++      <body>
++        <h1>DEV v2 — configuration changed</h1>
++        <p>Served from namespace webapp-dev by the webapp overlay "dev".</p>
++      </body>
++    </html>
++  annotations:
++    training.example.com/stage: development
++  labels:
++    app.kubernetes.io/name: webapp
++    app.kubernetes.io/part-of: dso202-practical-05
++    environment: dev
++  name: web-content-kg9fgb575f
++  namespace: webapp-dev
+
+$ kubectl apply -k examples/webapp/overlays/dev
+namespace/webapp-dev unchanged
+configmap/web-content-kg9fgb575f created
+service/webapp unchanged
+deployment.apps/webapp configured
+
+$ kubectl rollout status deployment/webapp -n webapp-dev --timeout=120s
+Waiting for deployment "webapp" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "webapp" rollout to finish: 1 old replicas are pending termination...
+deployment "webapp" successfully rolled out
+
+# ---- AFTER apply ----
+$ kubectl get configmap -n webapp-dev
+NAME                     DATA   AGE
+kube-root-ca.crt         1      54s
+web-content-hchfg967gd   1      54s
+web-content-kg9fgb575f   1      2s
+
+$ kubectl get pods -n webapp-dev -o wide
+NAME                      READY   STATUS        RESTARTS   AGE   IP           NODE            NOMINATED NODE   READINESS GATES
+webapp-6b6b5699b5-279x5   1/1     Running       0          2s    10.244.2.3   worker-node-2   <none>           <none>
+webapp-76478f765-kwbns    1/1     Terminating   0          54s   10.244.2.2   worker-node-2   <none>           <none>
+
+$ kubectl get rs -n webapp-dev
+NAME                DESIRED   CURRENT   READY   AGE
+webapp-6b6b5699b5   1         1         1       2s
+webapp-76478f765    0         0         0       54s
+
+$ kubectl rollout history deployment/webapp -n webapp-dev
+deployment.apps/webapp 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+
+$ kubectl exec -n webapp-dev deploy/webapp -- wget -qO- http://127.0.0.1/ | grep '<h1>'
+    <h1>DEV v2 — configuration changed</h1>
+
+$ kubectl get pods -n webapp-dev -o wide   # a few seconds later: old pod gone
+NAME                      READY   STATUS    RESTARTS   AGE   IP           NODE            NOMINATED NODE   READINESS GATES
+webapp-6b6b5699b5-279x5   1/1     Running   0          28s   10.244.2.3   worker-node-2   <none>           <none>
+
+$ kubectl get deploy webapp -n webapp-dev -o jsonpath='{.spec.template.spec.volumes[0].configMap.name}'; echo
+web-content-kg9fgb575f
+

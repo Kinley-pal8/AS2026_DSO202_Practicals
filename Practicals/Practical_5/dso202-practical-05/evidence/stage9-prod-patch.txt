@@ -1,0 +1,82 @@
+$ cat examples/webapp/overlays/prod/patch-resources.yaml
+# Strategic merge patch for production. The container is matched by its
+# `name` (the merge key for containers), and only the resource values given
+# here override the base. Ports, probes and volume mounts are inherited.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webapp
+spec:
+  template:
+    spec:
+      containers:
+        - name: nginx
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+
+$ kubectl kustomize examples/webapp/overlays/prod | sed -n '/^kind: Deployment/,$p'
+kind: Deployment
+metadata:
+  annotations:
+    training.example.com/stage: production
+  labels:
+    app.kubernetes.io/name: webapp
+    app.kubernetes.io/part-of: dso202-practical-05
+    environment: prod
+  name: webapp
+  namespace: webapp-prod
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: web
+      app.kubernetes.io/name: webapp
+      app.kubernetes.io/part-of: dso202-practical-05
+  template:
+    metadata:
+      annotations:
+        training.example.com/stage: production
+      labels:
+        app.kubernetes.io/component: web
+        app.kubernetes.io/name: webapp
+        app.kubernetes.io/part-of: dso202-practical-05
+        environment: prod
+    spec:
+      containers:
+      - image: nginx:1.31-alpine
+        name: nginx
+        ports:
+        - containerPort: 80
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /
+            port: http
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: 250m
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 64Mi
+        volumeMounts:
+        - mountPath: /usr/share/nginx/html
+          name: content
+          readOnly: true
+      volumes:
+      - configMap:
+          name: web-content-bg6bk47k7d
+        name: content
+
+$ kubectl get deploy webapp -n webapp-prod -o jsonpath='{.spec.template.spec.containers[0].resources}'; echo
+{"limits":{"cpu":"250m","memory":"128Mi"},"requests":{"cpu":"100m","memory":"64Mi"}}
+
+$ kubectl get deploy webapp -n webapp-dev -o jsonpath='{.spec.template.spec.containers[0].resources}'; echo
+{"limits":{"cpu":"100m","memory":"64Mi"},"requests":{"cpu":"50m","memory":"32Mi"}}
+

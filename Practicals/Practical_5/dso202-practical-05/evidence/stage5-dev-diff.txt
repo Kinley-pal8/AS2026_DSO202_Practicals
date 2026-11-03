@@ -1,0 +1,6 @@
+$ kubectl diff -k examples/webapp/overlays/dev || true
+Error from server (NotFound): namespaces "webapp-dev" not found
+
+$ kubectl diff -k examples/webapp/overlays/dev; echo "exit code: $?"   # re-run once the namespace exists: no drift
+exit code: 0
+

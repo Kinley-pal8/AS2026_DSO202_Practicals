@@ -1,0 +1,28 @@
+# ---- Attempt 1: unescaped '/' in the annotation key ----
+$ cat examples/webapp/overlays/qa/patch-annotation.yaml
+- op: add
+  path: /metadata/annotations/training.example.com/owner
+  value: qa-team
+
+$ kubectl kustomize examples/webapp/overlays/qa | sed -n '/^kind: Deployment/,/^spec:/p'
+error: add operation does not apply: doc is missing path: "/metadata/annotations/training.example.com/owner": missing value
+
+# ---- Attempt 2: '/' escaped as '~1' (RFC 6901) ----
+$ cat examples/webapp/overlays/qa/patch-annotation.yaml
+- op: add
+  path: /metadata/annotations/training.example.com~1owner
+  value: qa-team
+
+$ kubectl kustomize examples/webapp/overlays/qa | sed -n '/^kind: Deployment/,/^spec:/p'
+kind: Deployment
+metadata:
+  annotations:
+    training.example.com/owner: qa-team
+  labels:
+    app.kubernetes.io/name: webapp
+    app.kubernetes.io/part-of: dso202-practical-05
+    environment: qa
+  name: webapp
+  namespace: webapp-qa
+spec:
+

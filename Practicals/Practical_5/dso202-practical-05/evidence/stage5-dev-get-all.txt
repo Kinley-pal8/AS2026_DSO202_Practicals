@@ -1,0 +1,18 @@
+$ kubectl get all -n webapp-dev
+NAME                         READY   STATUS    RESTARTS   AGE
+pod/webapp-76478f765-kwbns   1/1     Running   0          6s
+
+NAME             TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+service/webapp   ClusterIP   10.96.149.205   <none>        80/TCP    6s
+
+NAME                     READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/webapp   1/1     1            1           6s
+
+NAME                               DESIRED   CURRENT   READY   AGE
+replicaset.apps/webapp-76478f765   1         1         1       6s
+
+$ kubectl get configmap -n webapp-dev
+NAME                     DATA   AGE
+kube-root-ca.crt         1      7s
+web-content-hchfg967gd   1      7s
+
