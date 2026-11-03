@@ -1,0 +1,37 @@
+$ kind create cluster --config cluster/kind-cluster.yaml --kubeconfig $KUBECONFIG 2>&1 | grep -v kubeconfig
+Creating cluster "dso202-p4" ...
+ • Ensuring node image (kindest/node:v1.36.1) 🖼  ...
+ ✓ Ensuring node image (kindest/node:v1.36.1) 🖼
+ • Preparing nodes 📦 📦 📦   ...
+ ✓ Preparing nodes 📦 📦 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+ • Joining worker nodes 🚜  ...
+ ✓ Joining worker nodes 🚜
+Set kubectl context to "kind-dso202-p4"
+You can now use your cluster with:
+
+
+Have a question, bug, or feature request? Let us know! https://kind.sigs.k8s.io/#community 🙂
+
+$ kubectl config current-context
+kind-dso202-p4
+
+$ kubectl get nodes
+NAME            STATUS     ROLES           AGE   VERSION
+control-plane   NotReady   control-plane   16s   v1.36.1
+worker-node-1   NotReady   <none>          0s    v1.36.1
+worker-node-2   NotReady   <none>          0s    v1.36.1
+
+$ kubectl get nodes   # after the CNI came up
+NAME            STATUS   ROLES           AGE   VERSION
+control-plane   Ready    control-plane   54s   v1.36.1
+worker-node-1   Ready    <none>          38s   v1.36.1
+worker-node-2   Ready    <none>          38s   v1.36.1
+

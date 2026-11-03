@@ -1,0 +1,66 @@
+$ git clone https://github.com/Kinley-pal8/dso202-gitops-demo.git
+Cloning into 'dso202-gitops-demo'...
+
+$ ls -la; git log --oneline
+total 16
+drwxrwxr-x  3 kp kp 4096 Nov  4 00:49 .
+drwxr-xr-x 11 kp kp 4096 Nov  4 00:49 ..
+drwxrwxr-x  7 kp kp 4096 Nov  4 00:49 .git
+-rw-rw-r--  1 kp kp   20 Nov  4 00:49 README.md
+d75a9b2 Initial commit
+
+$ mkdir manifests
+
+$ cat manifests/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webapp-deploy
+  labels:
+    app: webapp
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: webapp
+  template:
+    metadata:
+      labels:
+        app: webapp
+    spec:
+      containers:
+        - name: webapp
+          image: nginxdemos/hello:plain-text
+          ports:
+            - containerPort: 80
+
+$ cat manifests/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: webapp-svc
+spec:
+  selector:
+    app: webapp
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: ClusterIP
+
+$ git add .
+
+$ git status --short
+A  manifests/deployment.yaml
+A  manifests/service.yaml
+
+$ git log --oneline -2
+ecedf45 Initial deployment with 2 replicas
+d75a9b2 Initial commit
+
+# git push origin main was run by the student in their own terminal (HTTPS + personal access token);
+# the remote branch afterwards:
+$ git -C /home/kp/Desktop/dso202-gitops-demo log --oneline origin/main
+ecedf45 Initial deployment with 2 replicas
+d75a9b2 Initial commit
+

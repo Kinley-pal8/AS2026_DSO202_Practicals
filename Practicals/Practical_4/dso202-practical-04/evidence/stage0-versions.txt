@@ -1,0 +1,6 @@
+$ docker info --format '{{.ServerVersion}}'; kind version; kubectl version --client
+29.9.1
+kind v0.32.0 go1.26.3 linux/amd64
+Client Version: v1.36.3
+Kustomize Version: v5.8.1
+

@@ -1,0 +1,48 @@
+$ kubectl get deploy webapp-deploy -n demo-app
+NAME            READY   UP-TO-DATE   AVAILABLE   AGE
+webapp-deploy   4/4     4            4           76s
+
+$ kubectl scale deployment webapp-deploy -n demo-app --replicas=1; for i in $(seq 1 12); do printf '%s  spec.replicas=%s ready=%s  app=%s\n' "$(date +%T)" "$(kubectl get deploy webapp-deploy -n demo-app -o jsonpath='{.spec.replicas}')" "$(kubectl get deploy webapp-deploy -n demo-app -o jsonpath='{.status.readyReplicas}')" "$(kubectl get app my-webapp -n argocd -o jsonpath='{.status.sync.status}')"; sleep 1; done
+deployment.apps/webapp-deploy scaled
+03:08:38  spec.replicas=1 ready=1  app=OutOfSync
+03:08:39  spec.replicas=4 ready=4  app=Synced
+03:08:40  spec.replicas=4 ready=4  app=Synced
+03:08:41  spec.replicas=4 ready=4  app=Synced
+03:08:43  spec.replicas=4 ready=4  app=Synced
+03:08:44  spec.replicas=4 ready=4  app=Synced
+03:08:45  spec.replicas=4 ready=4  app=Synced
+03:08:46  spec.replicas=4 ready=4  app=Synced
+03:08:47  spec.replicas=4 ready=4  app=Synced
+03:08:48  spec.replicas=4 ready=4  app=Synced
+03:08:49  spec.replicas=4 ready=4  app=Synced
+03:08:51  spec.replicas=4 ready=4  app=Synced
+
+$ kubectl get pods -n demo-app
+NAME                             READY   STATUS    RESTARTS   AGE
+webapp-deploy-6bd9c658d4-9p4hh   1/1     Running   0          14s
+webapp-deploy-6bd9c658d4-bslgq   1/1     Running   0          14s
+webapp-deploy-6bd9c658d4-cpsph   1/1     Running   0          14s
+webapp-deploy-6bd9c658d4-zjhsq   1/1     Running   0          90s
+
+$ argocd app get my-webapp | sed -n '/Sync Status/,$p'
+Sync Status:        Synced to HEAD (283f538)
+Health Status:      Healthy
+
+GROUP  KIND        NAMESPACE  NAME           STATUS  HEALTH   HOOK  MESSAGE
+apps   Deployment  demo-app   webapp-deploy  Synced  Healthy        deployment.apps/webapp-deploy configured
+       Service     demo-app   webapp-svc     Synced  Healthy        
+
+$ argocd app history my-webapp
+SOURCE  https://github.com/Kinley-pal8/dso202-gitops-demo.git
+ID      DATE                           REVISION
+0       2026-11-04 03:07:22 +0600 +06  HEAD (ecedf45)
+1       2026-11-04 03:08:21 +0600 +06  HEAD (283f538)
+
+$ kubectl get events -n demo-app --field-selector involvedObject.kind=ReplicaSet --sort-by=.lastTimestamp | tail -6
+14s         Normal   SuccessfulDelete   replicaset/webapp-deploy-6bd9c658d4   Deleted pod: webapp-deploy-6bd9c658d4-6lgck
+14s         Normal   SuccessfulDelete   replicaset/webapp-deploy-6bd9c658d4   Deleted pod: webapp-deploy-6bd9c658d4-gqq42
+14s         Normal   SuccessfulDelete   replicaset/webapp-deploy-6bd9c658d4   Deleted pod: webapp-deploy-6bd9c658d4-z66bn
+14s         Normal   SuccessfulCreate   replicaset/webapp-deploy-6bd9c658d4   Created pod: webapp-deploy-6bd9c658d4-cpsph
+14s         Normal   SuccessfulCreate   replicaset/webapp-deploy-6bd9c658d4   Created pod: webapp-deploy-6bd9c658d4-9p4hh
+14s         Normal   SuccessfulCreate   replicaset/webapp-deploy-6bd9c658d4   Created pod: webapp-deploy-6bd9c658d4-bslgq
+

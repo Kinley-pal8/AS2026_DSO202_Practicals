@@ -1,0 +1,123 @@
+# Overnight the host restarted and its clock moved backwards (~5.5 h). Argo CD did not recover on its own.
+$ date -u
+Tue Nov  3 06:48:23 PM UTC 2026
+
+$ kubectl get pods -n argocd
+NAME                                                READY   STATUS                 RESTARTS            AGE
+argocd-application-controller-0                     0/1     Running                1 (4h57m ago)       7h1m
+argocd-applicationset-controller-69766d4bbf-j8mg8   1/1     Running                2 (<invalid> ago)   7h
+argocd-dex-server-6997986758-rtng4                  1/1     Running                1 (4h57m ago)       7h1m
+argocd-notifications-controller-788bdb44d5-8zd69    1/1     Running                1 (4h57m ago)       7h1m
+argocd-redis-59d8f495b5-zkg26                       0/1     Unknown                0                   7h1m
+argocd-repo-server-656b96f67d-m9tgc                 0/1     Running                1 (4h57m ago)       7h1m
+argocd-server-764dc8f847-q6wmb                      0/1     CreateContainerError   1 (<invalid> ago)   7h1m
+
+$ kubectl get events -n argocd --field-selector reason=Failed -o custom-columns=OBJECT:.involvedObject.name,MESSAGE:.message --no-headers | sort -u -k1,1 | cut -c1-230
+argocd-redis-59d8f495b5-zkg26    Error: failed to reserve container name "secret-init_argocd-redis-59d8f495b5-zkg26_argocd_5d143bbc-9f70-40ae-81d4-aac99d39d10f_1"; check if another CreateContainer request is in progress: name "sec
+argocd-server-764dc8f847-q6wmb   Error: failed to reserve container name "argocd-server_argocd-server-764dc8f847-q6wmb_argocd_1f38863a-7b25-4cdc-876d-cd484eb931a0_2"; check if another CreateContainer request is in progress: name "
+
+$ kubectl delete pods --all -n argocd --wait=false
+pod "argocd-application-controller-0" deleted from argocd namespace
+pod "argocd-applicationset-controller-69766d4bbf-j8mg8" deleted from argocd namespace
+pod "argocd-dex-server-6997986758-rtng4" deleted from argocd namespace
+pod "argocd-notifications-controller-788bdb44d5-8zd69" deleted from argocd namespace
+pod "argocd-redis-59d8f495b5-zkg26" deleted from argocd namespace
+pod "argocd-repo-server-656b96f67d-m9tgc" deleted from argocd namespace
+pod "argocd-server-764dc8f847-q6wmb" deleted from argocd namespace
+
+$ kubectl wait --for=condition=Ready pods --all -n argocd --timeout=300s
+pod/argocd-application-controller-0 condition met
+pod/argocd-applicationset-controller-69766d4bbf-zf6w7 condition met
+pod/argocd-dex-server-6997986758-nw698 condition met
+pod/argocd-notifications-controller-788bdb44d5-wvqgt condition met
+pod/argocd-redis-59d8f495b5-4t9z5 condition met
+pod/argocd-repo-server-656b96f67d-r4fmp condition met
+pod/argocd-server-764dc8f847-mfp2c condition met
+Error from server (NotFound): pods "argocd-applicationset-controller-69766d4bbf-j8mg8" not found
+Error from server (NotFound): pods "argocd-dex-server-6997986758-rtng4" not found
+Error from server (NotFound): pods "argocd-notifications-controller-788bdb44d5-8zd69" not found
+Error from server (NotFound): pods "argocd-redis-59d8f495b5-zkg26" not found
+Error from server (NotFound): pods "argocd-repo-server-656b96f67d-m9tgc" not found
+Error from server (NotFound): pods "argocd-server-764dc8f847-q6wmb" not found
+
+$ kubectl get pods -n argocd
+NAME                                                READY   STATUS    RESTARTS   AGE
+argocd-application-controller-0                     1/1     Running   0          35s
+argocd-applicationset-controller-69766d4bbf-zf6w7   1/1     Running   0          36s
+argocd-dex-server-6997986758-nw698                  1/1     Running   0          36s
+argocd-notifications-controller-788bdb44d5-wvqgt    1/1     Running   0          36s
+argocd-redis-59d8f495b5-4t9z5                       1/1     Running   0          36s
+argocd-repo-server-656b96f67d-r4fmp                 1/1     Running   0          36s
+argocd-server-764dc8f847-mfp2c                      1/1     Running   0          36s
+
+# --- found later, at Module 5 Step 2: Application stuck at sync status Unknown ---
+$ kubectl get app my-webapp -n argocd -o jsonpath='{.status.conditions[0].message}'; echo
+Failed to load target state: failed to generate manifest for source 1 of 1: rpc error: code = Unavailable desc = dns: A record lookup error: lookup argocd-repo-server on 10.96.0.10:53: read udp 10.244.2.8:56721->10.96.0.10:53: read: connection refused
+
+$ kubectl get pods -n kube-system -l k8s-app=kube-dns
+NAME                       READY   STATUS    RESTARTS            AGE
+coredns-589f44dc88-tp8ls   0/1     Running   2 (<invalid> ago)   9h
+coredns-589f44dc88-vkt7r   0/1     Running   2 (<invalid> ago)   9h
+
+$ kubectl logs -n kube-system -l k8s-app=kube-dns --tail=3
+[ERROR] plugin/kubernetes: Failed to watch: failed to list *v1.Namespace: Unauthorized
+[ERROR] plugin/kubernetes: Failed to watch: failed to list *v1.EndpointSlice: Unauthorized
+[ERROR] plugin/kubernetes: Failed to watch: failed to list *v1.Service: Unauthorized
+[ERROR] plugin/kubernetes: Failed to watch: failed to list *v1.EndpointSlice: Unauthorized
+[ERROR] plugin/kubernetes: Failed to watch: failed to list *v1.Namespace: Unauthorized
+[ERROR] plugin/kubernetes: Failed to watch: failed to list *v1.Service: Unauthorized
+
+# CoreDNS's service-account token predates the clock jump, so the API server rejects it. Recreate the pods for fresh tokens:
+$ kubectl delete pods -n kube-system -l k8s-app=kube-dns
+pod "coredns-589f44dc88-tp8ls" deleted from kube-system namespace
+pod "coredns-589f44dc88-vkt7r" deleted from kube-system namespace
+
+$ kubectl rollout status deploy/coredns -n kube-system --timeout=120s
+deployment "coredns" successfully rolled out
+
+$ kubectl get pods -n kube-system -l k8s-app=kube-dns
+NAME                       READY   STATUS    RESTARTS   AGE
+coredns-589f44dc88-7cwgg   1/1     Running   0          6s
+coredns-589f44dc88-d9mvf   1/1     Running   0          6s
+
+# kindnet and kube-proxy (DaemonSets) were failing the same way; recreate them too:
+$ kubectl logs -n kube-system ds/kube-proxy --since=5m | grep -c Unauthorized
+Found 3 pods, using pod/kube-proxy-wwh7j
+64
+
+$ kubectl delete pods -n kube-system -l k8s-app=kube-proxy
+pod "kube-proxy-lcw27" deleted from kube-system namespace
+pod "kube-proxy-pt795" deleted from kube-system namespace
+pod "kube-proxy-wwh7j" deleted from kube-system namespace
+
+$ kubectl delete pods -n kube-system -l app=kindnet
+pod "kindnet-7hxth" deleted from kube-system namespace
+pod "kindnet-7t6hc" deleted from kube-system namespace
+pod "kindnet-jdvtr" deleted from kube-system namespace
+
+$ kubectl rollout status ds/kube-proxy -n kube-system --timeout=120s && kubectl rollout status ds/kindnet -n kube-system --timeout=120s
+daemon set "kube-proxy" successfully rolled out
+Waiting for daemon set "kindnet" rollout to finish: 0 of 3 updated pods are available...
+Waiting for daemon set "kindnet" rollout to finish: 1 of 3 updated pods are available...
+Waiting for daemon set "kindnet" rollout to finish: 2 of 3 updated pods are available...
+daemon set "kindnet" successfully rolled out
+
+$ kubectl logs -n kube-system ds/kube-proxy --since=25s | grep -c Unauthorized
+Found 3 pods, using pod/kube-proxy-729sr
+0
+
+$ kubectl get pods -n kube-system
+NAME                                    READY   STATUS    RESTARTS            AGE
+coredns-589f44dc88-7cwgg                1/1     Running   0                   50s
+coredns-589f44dc88-d9mvf                1/1     Running   0                   50s
+etcd-control-plane                      1/1     Running   2 (<invalid> ago)   4h27m
+kindnet-4jwht                           1/1     Running   0                   31s
+kindnet-72gqk                           1/1     Running   0                   31s
+kindnet-lzvz6                           1/1     Running   0                   31s
+kube-apiserver-control-plane            1/1     Running   2 (<invalid> ago)   4h27m
+kube-controller-manager-control-plane   1/1     Running   3 (<invalid> ago)   9h
+kube-proxy-729sr                        1/1     Running   0                   32s
+kube-proxy-fmbr7                        1/1     Running   0                   32s
+kube-proxy-z2plt                        1/1     Running   0                   32s
+kube-scheduler-control-plane            1/1     Running   3 (<invalid> ago)   9h
+

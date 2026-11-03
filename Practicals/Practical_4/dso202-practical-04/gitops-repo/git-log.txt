@@ -1,0 +1,5 @@
+410d6d7 Revert "Remove webapp-svc"
+817c081 Remove webapp-svc
+283f538 Scale webapp to 4 replicas
+ecedf45 Initial deployment with 2 replicas
+d75a9b2 Initial commit

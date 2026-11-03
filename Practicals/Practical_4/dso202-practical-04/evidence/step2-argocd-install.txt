@@ -1,0 +1,95 @@
+$ kubectl create namespace argocd
+namespace/argocd created
+
+$ kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml 2>&1 | tail -25
+secret/argocd-notifications-secret created
+secret/argocd-secret created
+service/argocd-applicationset-controller created
+service/argocd-dex-server created
+service/argocd-metrics created
+service/argocd-notifications-controller-metrics created
+service/argocd-redis created
+service/argocd-repo-server created
+service/argocd-server created
+service/argocd-server-metrics created
+deployment.apps/argocd-applicationset-controller created
+deployment.apps/argocd-dex-server created
+deployment.apps/argocd-notifications-controller created
+deployment.apps/argocd-redis created
+deployment.apps/argocd-repo-server created
+deployment.apps/argocd-server created
+statefulset.apps/argocd-application-controller created
+networkpolicy.networking.k8s.io/argocd-application-controller-network-policy created
+networkpolicy.networking.k8s.io/argocd-applicationset-controller-network-policy created
+networkpolicy.networking.k8s.io/argocd-dex-server-network-policy created
+networkpolicy.networking.k8s.io/argocd-notifications-controller-network-policy created
+networkpolicy.networking.k8s.io/argocd-redis-network-policy created
+networkpolicy.networking.k8s.io/argocd-repo-server-network-policy created
+networkpolicy.networking.k8s.io/argocd-server-network-policy created
+The CustomResourceDefinition "applicationsets.argoproj.io" is invalid: metadata.annotations: Too long: may not be more than 262144 bytes
+
+$ kubectl wait --for=condition=Ready pods --all -n argocd --timeout=300s
+pod/argocd-application-controller-0 condition met
+pod/argocd-applicationset-controller-55c66d99d6-6rkw9 condition met
+pod/argocd-dex-server-6997986758-rtng4 condition met
+pod/argocd-notifications-controller-788bdb44d5-8zd69 condition met
+pod/argocd-redis-59d8f495b5-zkg26 condition met
+pod/argocd-repo-server-656b96f67d-m9tgc condition met
+pod/argocd-server-764dc8f847-q6wmb condition met
+
+$ kubectl get pods -n argocd -o wide
+NAME                                                READY   STATUS    RESTARTS   AGE   IP           NODE            NOMINATED NODE   READINESS GATES
+argocd-application-controller-0                     1/1     Running   0          34s   10.244.1.4   worker-node-2   <none>           <none>
+argocd-applicationset-controller-55c66d99d6-6rkw9   1/1     Running   0          34s   10.244.1.2   worker-node-2   <none>           <none>
+argocd-dex-server-6997986758-rtng4                  1/1     Running   0          34s   10.244.2.2   worker-node-1   <none>           <none>
+argocd-notifications-controller-788bdb44d5-8zd69    1/1     Running   0          34s   10.244.2.3   worker-node-1   <none>           <none>
+argocd-redis-59d8f495b5-zkg26                       1/1     Running   0          34s   10.244.1.3   worker-node-2   <none>           <none>
+argocd-repo-server-656b96f67d-m9tgc                 1/1     Running   0          34s   10.244.2.5   worker-node-1   <none>           <none>
+argocd-server-764dc8f847-q6wmb                      1/1     Running   0          34s   10.244.2.4   worker-node-1   <none>           <none>
+
+$ kubectl get deploy -n argocd -o wide | awk '{print $1, $2, $(NF-1)}' | column -t
+NAME                                              READY  IMAGES
+deployment.apps/argocd-applicationset-controller  1/1    quay.io/argoproj/argocd:v3.5.7
+deployment.apps/argocd-dex-server                 1/1    ghcr.io/dexidp/dex:v2.45.1
+deployment.apps/argocd-notifications-controller   1/1    quay.io/argoproj/argocd:v3.5.7
+deployment.apps/argocd-redis                      1/1    public.ecr.aws/docker/library/redis:8.2.3-alpine
+deployment.apps/argocd-repo-server                1/1    quay.io/argoproj/argocd:v3.5.7
+deployment.apps/argocd-server                     1/1    quay.io/argoproj/argocd:v3.5.7
+
+$ kubectl get crd | grep argoproj
+applications.argoproj.io   2026-11-03T11:46:44Z
+appprojects.argoproj.io    2026-11-03T11:46:44Z
+
+$ kubectl logs -n argocd deploy/argocd-applicationset-controller --tail=200 | grep -iE 'no matches for kind|applicationset' | tail -3
+{"error":"failed to get restmapping: no matches for kind \"ApplicationSet\" in version \"argoproj.io/v1alpha1\"","kind":"ApplicationSet.argoproj.io","level":"error","logger":"controller-runtime.source.Kind","msg":"if kind is a CRD, it should be installed before calling Start","time":"2026-11-03T11:47:07Z"}
+{"error":"failed to get restmapping: no matches for kind \"ApplicationSet\" in version \"argoproj.io/v1alpha1\"","kind":"ApplicationSet.argoproj.io","level":"error","logger":"controller-runtime.source.Kind","msg":"if kind is a CRD, it should be installed before calling Start","time":"2026-11-03T11:47:17Z"}
+{"error":"failed to get restmapping: no matches for kind \"ApplicationSet\" in version \"argoproj.io/v1alpha1\"","kind":"ApplicationSet.argoproj.io","level":"error","logger":"controller-runtime.source.Kind","msg":"if kind is a CRD, it should be installed before calling Start","time":"2026-11-03T11:47:27Z"}
+
+# ---- fix: re-apply with server-side apply (the method Argo CD's own install docs use) ----
+$ kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml 2>&1 | grep -E 'customresourcedefinition|error|Error'
+customresourcedefinition.apiextensions.k8s.io/applications.argoproj.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/applicationsets.argoproj.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/appprojects.argoproj.io serverside-applied
+
+$ kubectl get crd | grep argoproj
+applications.argoproj.io      2026-11-03T11:46:44Z
+applicationsets.argoproj.io   2026-11-03T11:47:30Z
+appprojects.argoproj.io       2026-11-03T11:46:44Z
+
+$ kubectl rollout restart deploy/argocd-applicationset-controller -n argocd && kubectl rollout status deploy/argocd-applicationset-controller -n argocd --timeout=120s
+deployment.apps/argocd-applicationset-controller restarted
+Waiting for deployment "argocd-applicationset-controller" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "argocd-applicationset-controller" rollout to finish: 1 old replicas are pending termination...
+deployment "argocd-applicationset-controller" successfully rolled out
+
+$ kubectl get pods -n argocd
+NAME                                                READY   STATUS        RESTARTS   AGE
+argocd-application-controller-0                     1/1     Running       0          49s
+argocd-applicationset-controller-55c66d99d6-6rkw9   1/1     Terminating   0          49s
+argocd-applicationset-controller-69766d4bbf-j8mg8   1/1     Running       0          2s
+argocd-dex-server-6997986758-rtng4                  1/1     Running       0          49s
+argocd-notifications-controller-788bdb44d5-8zd69    1/1     Running       0          49s
+argocd-redis-59d8f495b5-zkg26                       1/1     Running       0          49s
+argocd-repo-server-656b96f67d-m9tgc                 1/1     Running       0          49s
+argocd-server-764dc8f847-q6wmb                      1/1     Running       0          49s
+

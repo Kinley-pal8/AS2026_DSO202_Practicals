@@ -1,0 +1,51 @@
+$ kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d; echo
+14-l************  (printed in full on screen; masked here, 16 characters)
+
+$ kubectl port-forward svc/argocd-server -n argocd 8080:443   # separate terminal, kept running
+Forwarding from 127.0.0.1:8080 -> 8080
+Forwarding from [::1]:8080 -> 8080
+
+$ curl -sk -o /dev/null -w 'HTTP %{http_code}  %{content_type}\n' https://localhost:8080/
+HTTP 200  text/html; charset=utf-8
+
+$ curl -sk https://localhost:8080/ | grep -o '<title>[^<]*</title>'
+<title>Argo CD</title>
+
+$ curl -skv https://localhost:8080/ 2>&1 | grep -E 'issuer:|subject:' 
+*   subject: O=Argo CD
+*   issuer: O=Argo CD
+
+$ argocd login localhost:8080 --username admin --password "<initial admin password>" --insecure
+'admin:login' logged in successfully
+Context 'localhost:8080' updated
+
+$ argocd version
+argocd: v3.5.7+6d73296
+  BuildDate: 2026-11-02T19:51:04Z
+  GitCommit: 6d732962f61a99c2a0f221fd26b9aac7c83bcf18
+  GitTreeState: clean
+  GoVersion: go1.26.10
+  Compiler: gc
+  Platform: linux/amd64
+argocd-server: v3.5.7
+  BuildDate: 2026-11-02T19:28:52Z
+  GitCommit: 6d732962f61a99c2a0f221fd26b9aac7c83bcf18
+  GitTreeState: clean
+  GitTag: v3.5.7
+  GoVersion: go1.26.10
+  Compiler: gc
+  Platform: linux/amd64
+  Kustomize Version: v5.8.1 2026-02-09T16:15:27Z
+  Helm Version: v4.2.1+gd591a19
+  Kubectl Version: v0.36.1
+  Jsonnet Version: v0.22.0
+
+$ argocd account get-user-info
+Logged In: true
+Username: admin
+Issuer: argocd
+Groups: 
+
+$ argocd app list
+NAME  CLUSTER  NAMESPACE  PROJECT  STATUS  HEALTH  SYNCPOLICY  CONDITIONS  REPO  PATH  TARGET
+

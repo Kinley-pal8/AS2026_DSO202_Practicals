@@ -1,0 +1,45 @@
+# The guide's cleanup is 'kind delete cluster --name dso202'; on this machine that name is a different, pre-existing cluster, so only dso202-p4 is deleted.
+$ kind get clusters
+dso202
+dso202-p4
+
+$ kubectl delete application my-webapp -n argocd
+application.argoproj.io "my-webapp" deleted from argocd namespace
+
+$ kubectl get all -n demo-app
+NAME                                 READY   STATUS    RESTARTS   AGE
+pod/webapp-deploy-6bd9c658d4-9p4hh   1/1     Running   0          72s
+pod/webapp-deploy-6bd9c658d4-bslgq   1/1     Running   0          72s
+pod/webapp-deploy-6bd9c658d4-cpsph   1/1     Running   0          72s
+pod/webapp-deploy-6bd9c658d4-zjhsq   1/1     Running   0          2m28s
+
+NAME                 TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/webapp-svc   ClusterIP   10.96.23.174   <none>        80/TCP    27s
+
+NAME                            READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/webapp-deploy   4/4     4            4           2m28s
+
+NAME                                       DESIRED   CURRENT   READY   AGE
+replicaset.apps/webapp-deploy-6bd9c658d4   4         4         4       2m28s
+
+# Deleting an Application without the resources-finalizer leaves its resources running; remove them explicitly:
+$ kubectl delete namespace demo-app
+namespace "demo-app" deleted
+
+$ argocd logout localhost:8080 --insecure
+{"level":"warning","msg":"failed to check the TLS config settings for the server : error dial proxy: dial tcp [::1]:8080: connect: connection refused.","time":"2026-11-04T03:10:07+06:00"}
+{"level":"warning","msg":"failed to invalidate token on server: Post \"http://localhost:8080/auth/logout\": dial tcp [::1]:8080: connect: connection refused.","time":"2026-11-04T03:10:07+06:00"}
+Logged out from 'localhost:8080'
+
+# (the port-forward to argocd-server had been stopped just before, hence the warnings; the local session is still removed)
+$ kind delete cluster --name dso202-p4
+Deleting cluster "dso202-p4" ...
+Deleted nodes: ["dso202-p4-worker2" "dso202-p4-worker" "dso202-p4-control-plane"]
+
+$ kind get clusters
+dso202
+
+$ argocd context
+CURRENT  NAME            SERVER
+*        localhost:8080  localhost:8080
+

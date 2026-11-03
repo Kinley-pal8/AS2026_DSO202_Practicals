@@ -1,0 +1,110 @@
+$ kubectl get svc,endpointslices -n demo-app
+NAME                 TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+service/webapp-svc   ClusterIP   10.96.103.161   <none>        80/TCP    98s
+
+NAME                                              ADDRESSTYPE   PORTS   ENDPOINTS                                         AGE
+endpointslice.discovery.k8s.io/webapp-svc-84q2w   IPv4          80      10.244.1.10,10.244.2.13,10.244.1.12 + 1 more...   98s
+
+$ git -C /home/kp/Desktop/dso202-gitops-demo rm manifests/service.yaml
+rm 'manifests/service.yaml'
+
+$ git -C /home/kp/Desktop/dso202-gitops-demo commit -m 'Remove webapp-svc' -m 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+[main 817c081] Remove webapp-svc
+ 1 file changed, 12 deletions(-)
+ delete mode 100644 manifests/service.yaml
+
+$ GIT_TERMINAL_PROMPT=0 git -C /home/kp/Desktop/dso202-gitops-demo push origin main
+To https://github.com/Kinley-pal8/dso202-gitops-demo.git
+   283f538..817c081  main -> main
+
+$ argocd app get my-webapp --refresh | sed -n '/Sync Status/,$p'
+Sync Status:        OutOfSync from HEAD (817c081)
+Health Status:      Healthy
+
+GROUP  KIND        NAMESPACE  NAME           STATUS     HEALTH   HOOK  MESSAGE
+       Service     demo-app   webapp-svc     OutOfSync  Healthy        
+apps   Deployment  demo-app   webapp-deploy  Synced     Healthy        
+
+$ argocd app get my-webapp | sed -n '/Sync Status/,$p'
+Sync Status:        Synced to HEAD (817c081)
+Health Status:      Healthy
+
+GROUP  KIND        NAMESPACE  NAME           STATUS     HEALTH   HOOK  MESSAGE
+       Service     demo-app   webapp-svc     Succeeded  Pruned         pruned
+apps   Deployment  demo-app   webapp-deploy  Synced     Healthy        deployment.apps/webapp-deploy unchanged
+
+$ kubectl get svc,endpointslices -n demo-app
+No resources found in demo-app namespace.
+
+$ kubectl get deploy -n demo-app
+NAME            READY   UP-TO-DATE   AVAILABLE   AGE
+webapp-deploy   4/4     4            4           109s
+
+$ argocd app history my-webapp
+SOURCE  https://github.com/Kinley-pal8/dso202-gitops-demo.git
+ID      DATE                           REVISION
+0       2026-11-04 03:07:22 +0600 +06  HEAD (ecedf45)
+1       2026-11-04 03:08:21 +0600 +06  HEAD (283f538)
+2       2026-11-04 03:09:05 +0600 +06  HEAD (817c081)
+
+# Optional step: bring the Service back with git revert (rollback the GitOps way)
+$ git -C /home/kp/Desktop/dso202-gitops-demo revert --no-edit HEAD
+[main 410d6d7] Revert "Remove webapp-svc"
+ Date: Wed Nov 4 03:09:19 2026 +0600
+ 1 file changed, 12 insertions(+)
+ create mode 100644 manifests/service.yaml
+
+$ git -C /home/kp/Desktop/dso202-gitops-demo log --oneline
+410d6d7 Revert "Remove webapp-svc"
+817c081 Remove webapp-svc
+283f538 Scale webapp to 4 replicas
+ecedf45 Initial deployment with 2 replicas
+d75a9b2 Initial commit
+
+$ GIT_TERMINAL_PROMPT=0 git -C /home/kp/Desktop/dso202-gitops-demo push origin main
+To https://github.com/Kinley-pal8/dso202-gitops-demo.git
+   817c081..410d6d7  main -> main
+
+$ argocd app get my-webapp --refresh | sed -n '/Sync Status/,$p'
+Sync Status:        OutOfSync from HEAD (410d6d7)
+Health Status:      Healthy
+
+GROUP  KIND        NAMESPACE  NAME           STATUS     HEALTH   HOOK  MESSAGE
+       Service     demo-app   webapp-svc     OutOfSync  Missing        
+apps   Deployment  demo-app   webapp-deploy  Synced     Healthy        
+
+$ argocd app get my-webapp | sed -n '/Sync Status/,$p'
+Sync Status:        Synced to HEAD (410d6d7)
+Health Status:      Healthy
+
+GROUP  KIND        NAMESPACE  NAME           STATUS  HEALTH   HOOK  MESSAGE
+       Service     demo-app   webapp-svc     Synced  Healthy        service/webapp-svc created
+apps   Deployment  demo-app   webapp-deploy  Synced  Healthy        deployment.apps/webapp-deploy unchanged
+
+$ kubectl get svc,endpointslices -n demo-app
+NAME                 TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/webapp-svc   ClusterIP   10.96.23.174   <none>        80/TCP    6s
+
+NAME                                              ADDRESSTYPE   PORTS   ENDPOINTS                                         AGE
+endpointslice.discovery.k8s.io/webapp-svc-p7676   IPv4          80      10.244.2.14,10.244.1.10,10.244.2.13 + 1 more...   6s
+
+$ kubectl run curl-check -n demo-app --rm -i --restart=Never --image=busybox:1.37 --image-pull-policy=IfNotPresent --quiet -- wget -qO- http://webapp-svc 2>&1 | grep -v -e 'recorded in container logs' -e 'see a command prompt' -e couldn.t.attach
+Server address: 10.244.2.13:80
+Server name: webapp-deploy-6bd9c658d4-cpsph
+Date: 03/Nov/2026:21:09:29 +0000
+URI: /
+Request ID: e07d52132f85dee976620069402c0f71
+Server address: 10.244.2.13:80
+Server name: webapp-deploy-6bd9c658d4-cpsph
+Date: 03/Nov/2026:21:09:29 +0000
+URI: /
+Request ID: e07d52132f85dee976620069402c0f71
+
+$ argocd app history my-webapp
+SOURCE  https://github.com/Kinley-pal8/dso202-gitops-demo.git
+ID      DATE                           REVISION
+0       2026-11-04 03:07:22 +0600 +06  HEAD (ecedf45)
+1       2026-11-04 03:08:21 +0600 +06  HEAD (283f538)
+2       2026-11-04 03:09:05 +0600 +06  HEAD (817c081)
+3       2026-11-04 03:09:23 +0600 +06  HEAD (410d6d7)
+

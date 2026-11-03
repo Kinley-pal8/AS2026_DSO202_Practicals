@@ -1,0 +1,70 @@
+$ kubectl apply -f argocd/argocd-app.yaml
+application.argoproj.io/my-webapp created
+
+$ kubectl get applications -n argocd
+NAME        SYNC STATUS   HEALTH STATUS
+my-webapp                 
+
+# (cluster DNS was repaired here, see incident-clock-jump-recovery.txt; the Application then synced)
+$ kubectl get applications -n argocd
+NAME        SYNC STATUS   HEALTH STATUS
+my-webapp   Synced        Healthy
+
+$ argocd app get my-webapp
+Name:               argocd/my-webapp
+Project:            default
+Server:             https://kubernetes.default.svc
+Namespace:          demo-app
+URL:                https://localhost:8080/applications/my-webapp
+Source:
+- Repo:             https://github.com/Kinley-pal8/dso202-gitops-demo.git
+  Target:           HEAD
+  Path:             manifests
+SyncWindow:         Sync Allowed
+Sync Policy:        Automated (Prune)
+Sync Status:        Synced to HEAD (ecedf45)
+Health Status:      Healthy
+
+GROUP  KIND        NAMESPACE  NAME           STATUS   HEALTH   HOOK  MESSAGE
+       Namespace              demo-app       Running  Synced         namespace/demo-app created
+       Service     demo-app   webapp-svc     Synced   Healthy        service/webapp-svc created
+apps   Deployment  demo-app   webapp-deploy  Synced   Healthy        deployment.apps/webapp-deploy created
+
+$ kubectl get ns demo-app
+NAME       STATUS   AGE
+demo-app   Active   16s
+
+$ kubectl get deploy,rs,pods,svc -n demo-app -o wide
+NAME                            READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                        SELECTOR
+deployment.apps/webapp-deploy   2/2     2            2           16s   webapp       nginxdemos/hello:plain-text   app=webapp
+
+NAME                                       DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES                        SELECTOR
+replicaset.apps/webapp-deploy-6bd9c658d4   2         2         2       16s   webapp       nginxdemos/hello:plain-text   app=webapp,pod-template-hash=6bd9c658d4
+
+NAME                                 READY   STATUS    RESTARTS   AGE   IP            NODE            NOMINATED NODE   READINESS GATES
+pod/webapp-deploy-6bd9c658d4-z66bn   1/1     Running   0          16s   10.244.2.10   worker-node-1   <none>           <none>
+pod/webapp-deploy-6bd9c658d4-zjhsq   1/1     Running   0          16s   10.244.1.10   worker-node-2   <none>           <none>
+
+NAME                 TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE   SELECTOR
+service/webapp-svc   ClusterIP   10.96.103.161   <none>        80/TCP    16s   app=webapp
+
+$ kubectl get deploy webapp-deploy -n demo-app -o jsonpath='{.metadata.labels}{"\n"}{.metadata.annotations}'; echo
+{"app":"webapp"}
+{"argocd.argoproj.io/tracking-id":"my-webapp:apps/Deployment:demo-app/webapp-deploy","deployment.kubernetes.io/revision":"1","kubectl.kubernetes.io/last-applied-configuration":"{\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"metadata\":{\"annotations\":{\"argocd.argoproj.io/tracking-id\":\"my-webapp:apps/Deployment:demo-app/webapp-deploy\"},\"labels\":{\"app\":\"webapp\"},\"name\":\"webapp-deploy\",\"namespace\":\"demo-app\"},\"spec\":{\"replicas\":2,\"selector\":{\"matchLabels\":{\"app\":\"webapp\"}},\"template\":{\"metadata\":{\"labels\":{\"app\":\"webapp\"}},\"spec\":{\"containers\":[{\"image\":\"nginxdemos/hello:plain-text\",\"name\":\"webapp\",\"ports\":[{\"containerPort\":80}]}]}}}}\n"}
+
+$ kubectl run curl-check -n demo-app --rm -i --restart=Never --image=busybox:1.37 --image-pull-policy=IfNotPresent -- wget -qO- http://webapp-svc
+Server address: 10.244.1.10:80
+Server name: webapp-deploy-6bd9c658d4-zjhsq
+Date: 03/Nov/2026:21:07:55 +0000
+URI: /
+Request ID: c444e0c36e169f9e99f90f07683e64b7
+All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.
+If you don't see a command prompt, try pressing enter.
+warning: couldn't attach to pod/curl-check, falling back to streaming logs: unable to upgrade connection: container curl-check not found in pod curl-check_demo-app
+Server address: 10.244.1.10:80
+Server name: webapp-deploy-6bd9c658d4-zjhsq
+Date: 03/Nov/2026:21:07:55 +0000
+URI: /
+Request ID: c444e0c36e169f9e99f90f07683e64b7
+pod "curl-check" deleted from demo-app namespace
+

@@ -1,0 +1,71 @@
+$ argocd app get my-webapp | grep -E 'Sync Status|Health Status'
+Sync Status:        Synced to HEAD (ecedf45)
+Health Status:      Healthy
+
+$ kubectl get pods -n demo-app
+NAME                             READY   STATUS    RESTARTS   AGE
+webapp-deploy-6bd9c658d4-z66bn   1/1     Running   0          47s
+webapp-deploy-6bd9c658d4-zjhsq   1/1     Running   0          47s
+
+$ sed -i 's/replicas: 2/replicas: 4/' /home/kp/Desktop/dso202-gitops-demo/manifests/deployment.yaml
+
+$ git -C /home/kp/Desktop/dso202-gitops-demo diff
+diff --git a/manifests/deployment.yaml b/manifests/deployment.yaml
+index 1dd5b0e..2c70666 100644
+--- a/manifests/deployment.yaml
++++ b/manifests/deployment.yaml
+@@ -5,7 +5,7 @@ metadata:
+   labels:
+     app: webapp
+ spec:
+-  replicas: 2
++  replicas: 4
+   selector:
+     matchLabels:
+       app: webapp
+
+$ git -C /home/kp/Desktop/dso202-gitops-demo commit -am 'Scale webapp to 4 replicas' -m 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+[main 283f538] Scale webapp to 4 replicas
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+$ GIT_TERMINAL_PROMPT=0 git -C /home/kp/Desktop/dso202-gitops-demo push origin main
+To https://github.com/Kinley-pal8/dso202-gitops-demo.git
+   ecedf45..283f538  main -> main
+
+$ argocd app get my-webapp | grep -E 'Sync Status|Health Status'
+Sync Status:        Synced to HEAD (ecedf45)
+Health Status:      Healthy
+
+# Argo CD still reports ecedf45: it polls Git every 3 minutes. Force a refresh (the UI's Refresh button):
+$ argocd app get my-webapp --refresh | sed -n '/Sync Status/,$p'
+Sync Status:        OutOfSync from HEAD (283f538)
+Health Status:      Healthy
+
+GROUP  KIND        NAMESPACE  NAME           STATUS     HEALTH   HOOK  MESSAGE
+       Service     demo-app   webapp-svc     Synced     Healthy        
+apps   Deployment  demo-app   webapp-deploy  OutOfSync  Healthy        
+
+$ kubectl rollout status deploy/webapp-deploy -n demo-app --timeout=90s
+deployment "webapp-deploy" successfully rolled out
+
+$ argocd app get my-webapp | sed -n '/Sync Status/,$p'
+Sync Status:        Synced to HEAD (283f538)
+Health Status:      Healthy
+
+GROUP  KIND        NAMESPACE  NAME           STATUS  HEALTH   HOOK  MESSAGE
+apps   Deployment  demo-app   webapp-deploy  Synced  Healthy        deployment.apps/webapp-deploy unchanged
+       Service     demo-app   webapp-svc     Synced  Healthy        
+
+$ kubectl get pods -n demo-app -o wide
+NAME                             READY   STATUS    RESTARTS   AGE   IP            NODE            NOMINATED NODE   READINESS GATES
+webapp-deploy-6bd9c658d4-6lgck   1/1     Running   0          8s    10.244.1.11   worker-node-2   <none>           <none>
+webapp-deploy-6bd9c658d4-gqq42   1/1     Running   0          8s    10.244.2.12   worker-node-1   <none>           <none>
+webapp-deploy-6bd9c658d4-z66bn   1/1     Running   0          67s   10.244.2.10   worker-node-1   <none>           <none>
+webapp-deploy-6bd9c658d4-zjhsq   1/1     Running   0          67s   10.244.1.10   worker-node-2   <none>           <none>
+
+$ argocd app history my-webapp
+SOURCE  https://github.com/Kinley-pal8/dso202-gitops-demo.git
+ID      DATE                           REVISION
+0       2026-11-04 03:07:22 +0600 +06  HEAD (ecedf45)
+1       2026-11-04 03:08:21 +0600 +06  HEAD (283f538)
+

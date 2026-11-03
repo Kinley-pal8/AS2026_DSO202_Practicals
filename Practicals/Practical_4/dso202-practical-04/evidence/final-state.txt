@@ -1,0 +1,33 @@
+$ argocd app list
+NAME              CLUSTER                         NAMESPACE  PROJECT  STATUS  HEALTH   SYNCPOLICY  CONDITIONS  REPO                                                   PATH       TARGET
+argocd/my-webapp  https://kubernetes.default.svc  demo-app   default  Synced  Healthy  Auto-Prune  <none>      https://github.com/Kinley-pal8/dso202-gitops-demo.git  manifests  HEAD
+
+$ kubectl get application my-webapp -n argocd -o jsonpath='{.status.sync.revision}{"  "}{.status.sync.status}{"  "}{.status.health.status}{"\n"}'
+410d6d7bfaf63d3fa78a5a80f3bc820477555115  Synced  Healthy
+
+$ kubectl get all -n demo-app
+NAME                                 READY   STATUS    RESTARTS   AGE
+pod/webapp-deploy-6bd9c658d4-9p4hh   1/1     Running   0          65s
+pod/webapp-deploy-6bd9c658d4-bslgq   1/1     Running   0          65s
+pod/webapp-deploy-6bd9c658d4-cpsph   1/1     Running   0          65s
+pod/webapp-deploy-6bd9c658d4-zjhsq   1/1     Running   0          2m21s
+
+NAME                 TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/webapp-svc   ClusterIP   10.96.23.174   <none>        80/TCP    20s
+
+NAME                            READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/webapp-deploy   4/4     4            4           2m21s
+
+NAME                                       DESIRED   CURRENT   READY   AGE
+replicaset.apps/webapp-deploy-6bd9c658d4   4         4         4       2m21s
+
+$ git -C /home/kp/Desktop/dso202-gitops-demo log --oneline origin/main
+410d6d7 Revert "Remove webapp-svc"
+817c081 Remove webapp-svc
+283f538 Scale webapp to 4 replicas
+ecedf45 Initial deployment with 2 replicas
+d75a9b2 Initial commit
+
+$ git -C /home/kp/Desktop/dso202-gitops-demo status -sb
+## main...origin/main
+
