@@ -260,7 +260,11 @@ again. The restored Service is a new object. Its ClusterIP changed from
 `10.96.103.161` to `10.96.23.174`. Clients that use the DNS name are not
 affected, but anything that had stored the IP would break. The application
 history ended with four entries, one per commit Argo CD had deployed:
-`ecedf45`, `283f538`, `817c081`, `410d6d7`.
+`ecedf45`, `283f538`, `817c081`, `410d6d7`. (After the practical the
+repository's history was rewritten to carry the student's own author
+details. The contents are unchanged, but the IDs on GitHub are now
+`aa66bf3`, `6bf0dfc`, `274dc64` and `41e2f57`; see
+`evidence/note-git-history-rewrite.txt`.)
 
 Screenshots: `m5-exp3-prune`, `m5-exp3-revert`, `final-state`.
 

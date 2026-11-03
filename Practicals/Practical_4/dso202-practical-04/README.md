@@ -55,12 +55,18 @@ The live desired state is the GitHub repository itself. `gitops-repo/` is
 only a snapshot of it, for marking without network access. Its history is:
 
 ```text
-410d6d7 Revert "Remove webapp-svc"
-817c081 Remove webapp-svc
-283f538 Scale webapp to 4 replicas
-ecedf45 Initial deployment with 2 replicas
+41e2f57 Revert "Remove webapp-svc"
+274dc64 Remove webapp-svc
+6bf0dfc Scale webapp to 4 replicas
+aa66bf3 Initial deployment with 2 replicas
 d75a9b2 Initial commit
 ```
+
+After the run, the repository's history was rewritten so that every commit
+carries the student's own author details. The file contents did not change,
+but the commit IDs did. The evidence keeps the IDs Argo CD actually synced
+(`ecedf45`, `283f538`, `817c081`, `410d6d7`).
+`evidence/note-git-history-rewrite.txt` maps each one to its current ID.
 
 ## Rebuilding from an empty machine
 

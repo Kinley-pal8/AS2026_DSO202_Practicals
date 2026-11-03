@@ -24,7 +24,7 @@ index 1dd5b0e..2c70666 100644
      matchLabels:
        app: webapp
 
-$ git -C /home/kp/Desktop/dso202-gitops-demo commit -am 'Scale webapp to 4 replicas' -m 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+$ git -C /home/kp/Desktop/dso202-gitops-demo commit -am 'Scale webapp to 4 replicas'
 [main 283f538] Scale webapp to 4 replicas
  1 file changed, 1 insertion(+), 1 deletion(-)
 

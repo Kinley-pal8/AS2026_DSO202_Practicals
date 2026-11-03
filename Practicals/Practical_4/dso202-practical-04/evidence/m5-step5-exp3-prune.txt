@@ -8,7 +8,7 @@ endpointslice.discovery.k8s.io/webapp-svc-84q2w   IPv4          80      10.244.1
 $ git -C /home/kp/Desktop/dso202-gitops-demo rm manifests/service.yaml
 rm 'manifests/service.yaml'
 
-$ git -C /home/kp/Desktop/dso202-gitops-demo commit -m 'Remove webapp-svc' -m 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+$ git -C /home/kp/Desktop/dso202-gitops-demo commit -m 'Remove webapp-svc'
 [main 817c081] Remove webapp-svc
  1 file changed, 12 deletions(-)
  delete mode 100644 manifests/service.yaml

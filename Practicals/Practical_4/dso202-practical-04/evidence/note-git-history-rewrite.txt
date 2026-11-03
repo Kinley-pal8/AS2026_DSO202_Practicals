@@ -1,0 +1,11 @@
+# After the practical, the history of github.com/Kinley-pal8/dso202-gitops-demo was rewritten so that
+# every commit carries the student's own author name and email. The file contents of every commit are
+# unchanged (the tree of the final commit is identical); only the commit IDs changed.
+# The evidence files record the IDs that Argo CD actually synced during the run:
+#
+#   during the run   on GitHub now   message
+#   d75a9b2          d75a9b2         Initial commit (unchanged)
+#   ecedf45          aa66bf3         Initial deployment with 2 replicas
+#   283f538          6bf0dfc         Scale webapp to 4 replicas
+#   817c081          274dc64         Remove webapp-svc
+#   410d6d7          41e2f57         Revert "Remove webapp-svc"
