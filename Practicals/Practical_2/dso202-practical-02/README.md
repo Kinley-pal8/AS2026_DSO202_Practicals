@@ -44,7 +44,10 @@ dso202-practical-02/
 │   ├── 12-secret-postgres.yaml
 │   ├── 13-service-postgres.yaml
 │   └── 14-statefulset-postgres.yaml
-├── evidence/
+├── evidence/                      # command output for every step (*.txt)
+│   └── screenshots/               # one PNG per evidence file, rendered from the .txt
+├── scripts/
+│   └── make-screenshots.py
 └── report/
     └── practical-02-report.md
 ```
@@ -97,6 +100,22 @@ kubectl apply -f manifests/14-statefulset-postgres.yaml
 # 9. Verify
 kubectl get all
 kubectl get pv,pvc
+```
+
+## Screenshots
+
+`evidence/screenshots/` holds a terminal-style PNG for each evidence file,
+with the same name (for example `stage5-dns-headless.txt` becomes
+`stage5-dns-headless.png`). They are generated from the recorded output in
+`evidence/*.txt`, not retyped, and each image's footer names its source
+file. A few files hold only command output with no recorded command line,
+and those images are drawn without a prompt. `final-state-events.png` shows
+the first 45 lines of the event log; the rest is in the `.txt` file. To
+regenerate them (needs only Python 3 and Firefox, which is used headless):
+
+```bash
+python3 scripts/make-screenshots.py            # all
+python3 scripts/make-screenshots.py stage5     # only names containing "stage5"
 ```
 
 ## A note on this machine's network path to Docker Hub
