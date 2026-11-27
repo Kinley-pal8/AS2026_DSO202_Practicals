@@ -5,7 +5,7 @@
 This repository builds a three-node kind cluster and works through Kubernetes'
 persistent storage stack end to end: static PersistentVolumes, dynamic
 provisioning via a StorageClass, a deliberately broken Deployment-with-shared-PVC
-anti-pattern, and finally two StatefulSets — a small "webnote" service and a
+anti-pattern, and finally two StatefulSets: a small "webnote" service and a
 real PostgreSQL 18 database. It fulfils DSO202 Practical 2.
 
 ## Software and image versions used

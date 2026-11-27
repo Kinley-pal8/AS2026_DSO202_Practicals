@@ -19,7 +19,7 @@ Service) so that attention stayed on the behaviour of each Kubernetes
 object rather than on application code.
 
 This practical covers descriptor sections 1.1, 1.2.1–1.2.4, 1.3.1–1.3.3,
-1.4.1, 1.5.1, and 1.5.3 of Unit I, and addresses learning outcomes LO1
+1.4.1, 1.5.1, and 1.5.3 of Unit I. It addresses learning outcomes LO1
 (core concepts and architecture of Kubernetes, demonstrated in Stage 2),
 LO2 (deploying and managing applications through multiple resource types,
 Stages 4–7), LO3 (operating kubectl for cluster management and
@@ -219,7 +219,7 @@ was flipped. The reason: a Deployment's rolling update creates a new
 ReplicaSet only when the Pod template hash changes; reapplying a template
 that matches an existing (scaled-to-zero) ReplicaSet reuses that same
 object and simply bumps its revision number, rather than creating a new
-entry. A third, genuinely distinct image tag (`nginx:1.29-alpine`) had to be
+entry. A third, distinct image tag (`nginx:1.29-alpine`) had to be
 introduced temporarily to force a third unique template hash before
 returning to the manifest's declared `nginx:1.30-alpine`, which is why the
 revisions above are numbered 4, 6, and 7 rather than 1, 2, and 3 (earlier
@@ -282,7 +282,7 @@ Both probes were added to `manifests/03-deployment-web.yaml` to match the
 guide's described behaviour. After re-applying, deleting `index.html`
 inside one Pod caused it to drop to `0/1 Ready` within one probe period
 (`periodSeconds: 5`), while `RESTARTS` stayed at `0`; readiness governs
-traffic, not container lifecycle. Notably, the Pod's address was **not**
+traffic, not container lifecycle. However, the Pod's address was **not**
 removed from the EndpointSlice; it remained listed with
 `conditions.ready: false`:
 
@@ -313,7 +313,7 @@ EXTERNAL-IP
 <pending>
 ```
 
-Both matched the guide's predicted behaviour exactly: an imperatively
+Both matched the guide's predicted behaviour: an imperatively
 created Service's auto-generated selector matches no Pod, producing an
 empty EndpointSlice; and a `LoadBalancer` Service stays `<pending>`
 indefinitely because kind provides no cloud load-balancer controller.
@@ -342,8 +342,8 @@ cluster matches repository
 
 Deleting every workload object declaratively and reapplying the whole
 `manifests/` directory in one command fully rebuilt the practical, and
-`kubectl diff` confirmed the resulting cluster state is byte-for-byte what
-the committed manifests declare, proving the repository, not any manual
+`kubectl diff` confirmed the resulting cluster state is what
+the committed manifests declare, showing that the repository, not any manual
 step, is the source of truth.
 
 ![kubectl diff against manifests/ prints nothing: cluster matches repository](../evidence/practical_1/screenshots/stage7-diff-clean.png)
@@ -352,7 +352,7 @@ step, is the source of truth.
 
 The cluster and all three node containers were removed in one command, and
 a follow-up `kind get clusters` confirmed none remained, completing the
-Stage 7 checkpoint exactly as stated ("`kind get clusters` reports no
+Stage 7 checkpoint as stated ("`kind get clusters` reports no
 clusters"). Rebuilding it later only requires `kind create cluster --config
 cluster/kind-cluster.yaml` followed by `kubectl apply -f manifests/`,
 confirming the repository is sufficient to reproduce the entire practical
@@ -374,7 +374,7 @@ confirming the fault was specific to the node containers' network path, not
 the image or registry. `kind load docker-image nginx:1.30-alpine --name
 dso202` then loaded the already-pulled image straight into every node,
 bypassing the broken path, and the stuck Pods recovered. This is a
-genuinely different class of error from the earlier ones (an environment
+different class of error from the earlier ones (an environment
 network fault, not a mistake in the manifests) and was diagnosed the same
 way: `kubectl describe pod` and its `Events` section first, before assuming
 anything about the image or manifest was wrong.
@@ -404,7 +404,7 @@ per node, because they are DaemonSets that every node needs.
 The ResourceQuota showed `count/configmaps 1` before anything had been
 applied (section 3.4). The one ConfigMap was `kube-root-ca.crt`, which the
 cluster creates in every namespace. A quota therefore limits everything in
-the namespace, not only what the user creates, and its hard limits must
+the namespace, not only what is applied by hand, and its hard limits must
 leave room for objects like this. Because the quota caps `requests.cpu`
 and `limits.cpu`, the API server rejects any container that does not
 declare them. The LimitRange fills in defaults so that a Pod without a
@@ -504,7 +504,7 @@ behave as described.
 If I were repeating this practical, I would capture the `kubectl rollout
 history` evidence for Stage 5 before running Stage 7's reproducibility
 test, since deleting and reapplying the Deployment resets its revision
-counter to 1 and destroys the very history that Stage 5's checkpoint asks
+counter to 1 and destroys the history that Stage 5's checkpoint asks
 for. I only noticed this after the fact and had to run a second
 update/rollback cycle to regenerate it.
 

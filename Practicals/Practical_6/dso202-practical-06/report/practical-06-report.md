@@ -89,7 +89,7 @@ Checkpoint met: Helm reports v4.x, three nodes are `Ready`, and `helm list
 
 **Find and read before installing.** After `helm repo add` and `helm repo
 update`, the cached index already listed **6.17.0** as the newest podinfo
-chart. The guide, written in September, says 6.15.0. This is exactly why
+chart. The guide, written in September, says 6.15.0. This is why
 the install command pins `--version 6.15.0`: without the pin, the same
 command would install different software a month later.
 `helm show chart` confirmed `apiVersion: v1`, the legacy Helm 2 chart format

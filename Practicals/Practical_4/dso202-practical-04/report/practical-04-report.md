@@ -308,7 +308,7 @@ the incident, `Unknown`/`Healthy` meant Argo CD could not compute the
 desired state at all, while the last-known resources were still healthy.
 
 **Prune is a deliberate opt-in.** Deleting a file from Git deleting a
-running object is powerful and dangerous. A mistaken `git rm` or a bad merge
+running object is useful but risky. A mistaken `git rm` or a bad merge
 removes production resources within seconds, and the Service came back as a
 different object with a new IP. That is why `prune` defaults to off. It is
 also why the guide's suggestion of `git revert` is the right way back: the

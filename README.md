@@ -56,7 +56,7 @@ Practical 4 syncs its application from a separate public repository,
 
 | Tool | Version |
 | --- | --- |
-| Docker | 29.9.1 (Kali GNU/Linux Rolling) |
+| Docker | 29.7.2 (Practicals 1 and 2), 29.9.1 (Practicals 4 to 6), on Kali GNU/Linux Rolling |
 | kind | v0.32.0 |
 | kubectl | v1.36.3 |
 | Kubernetes (clusters) | v1.36.1 |

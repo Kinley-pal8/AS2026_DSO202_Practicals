@@ -8,22 +8,25 @@
 The purpose of this practical was to implement persistent storage for a
 stateful application in Kubernetes and to understand the controller built
 specifically for stateful workloads, the StatefulSet. Building on the
-disposable Pods of Practical 1, this practical worked through the full
-storage stack in order: static provisioning of a PersistentVolume by hand,
-dynamic provisioning through a StorageClass and its `WaitForFirstConsumer`
-binding mode, a deliberate anti-pattern (a three-replica Deployment sharing
-one PersistentVolumeClaim) built to demonstrate exactly why a Deployment
-cannot own state, and finally two StatefulSets — a small "webnote" service
-used to exercise scaling, ordered rollout, and stable per-Pod identity, and a
-real PostgreSQL 18 database used to prove that rows survive the deletion and
-replacement of the Pod that wrote them.
+disposable Pods of Practical 1, this practical worked through the storage
+stack in order:
+
+1. static provisioning of a PersistentVolume by hand;
+2. dynamic provisioning through a StorageClass and its
+   `WaitForFirstConsumer` binding mode;
+3. a deliberate anti-pattern, a three-replica Deployment sharing one
+   PersistentVolumeClaim, to show why a Deployment cannot own state;
+4. a small "webnote" StatefulSet, to exercise scaling, ordered rollout and
+   stable per-Pod identity;
+5. a PostgreSQL 18 StatefulSet, to show that rows survive the deletion and
+   replacement of the Pod that wrote them.
 
 This practical covers descriptor sections Unit I 1.2.5, 1.4.1, 1.4.2, 1.4.3,
-1.5.3 and Unit II 2.1.1–2.1.4, and addresses learning outcome LO4
-(persistent storage, Stages 2, 3, 5, 6, 7) primarily, with LO2 (multiple
+1.5.3 and Unit II 2.1.1–2.1.4. Its main learning outcome is LO4
+(persistent storage, Stages 2, 3, 5, 6, 7). It also reinforces LO2 (multiple
 resource types, Stages 4–7), LO3 (kubectl for troubleshooting, used
 throughout) and LO1 (locating the storage provisioner as a cluster add-on,
-Stage 1) reinforced.
+Stage 1).
 
 ## 2. Environment
 
@@ -114,7 +117,7 @@ Error from server (NotFound): storageclasses.storage.k8s.io "manual" not found
 ```
 
 The writer Pod landed on `worker-node-1` although no `nodeSelector` was
-written into its manifest — the volume's `nodeAffinity` dictated placement.
+written into its manifest. The volume's `nodeAffinity` decided the placement.
 The ledger file grew across two Pod recreations (`evidence/stage2-ledger-two-lines.txt`).
 Deleting the claim moved the PV to `Released`, not `Available`:
 
@@ -141,7 +144,7 @@ $ kubectl exec static-writer -- cat /data/ledger.txt
 ### 3.4 Stage 3: Dynamic provisioning, and two uncomfortable truths
 
 The dynamic claim stayed `Pending` immediately after creation, with the
-event explaining exactly why:
+event explaining why:
 
 ```text
 Normal  WaitForFirstConsumer  ...  waiting for first consumer to be created before binding
@@ -149,7 +152,7 @@ Normal  WaitForFirstConsumer  ...  waiting for first consumer to be created befo
 
 Applying a consuming Pod bound it at once, auto-generating a PV named
 `pvc-<UID>` with `RECLAIMPOLICY: Delete`. Both uncomfortable truths were
-reproduced exactly as described:
+reproduced as described:
 
 ```text
 $ kubectl exec dynamic-writer -- df -h /data
@@ -157,7 +160,7 @@ Filesystem      Size  Used Available Use%  Mounted on
 /dev/nvme0n1p8  186.5G 23.7G  153.3G  13%  /data
 ```
 
-A 1Gi claim, and the container sees the whole node filesystem — nothing
+A 1Gi claim, and the container sees the whole node filesystem. Nothing
 prevents it from filling the disk.
 
 ```text
@@ -166,7 +169,7 @@ Error from server (Forbidden): persistentvolumeclaims "dynamic-data" is forbidde
 ```
 
 Deleting the claim removed the PV and the node directory, confirming the
-`Delete` policy — with one real-world nuance not shown in the guide's
+`Delete` policy, with one detail not shown in the guide's
 example output: the PV was not gone the instant the claim was deleted. It
 passed through a brief `Released` phase (the node directory still present)
 before the provisioner's asynchronous cleanup actually removed both, roughly
@@ -182,7 +185,7 @@ wait, shows it gone.
 All three observations were reproduced as the guide predicts:
 
 **Observation 1.** All three `shared-writer` replicas were scheduled onto
-`worker-node-1`, although the Deployment expresses no node preference — the
+`worker-node-1`, although the Deployment expresses no node preference. The
 single RWO claim, bound to a volume on one node, removed the scheduler's
 freedom.
 
@@ -204,7 +207,7 @@ and does not forward `SIGTERM` to its child, the deleted Pods sat in
 `Terminating` for the full default 30-second grace period before being
 force-killed, rather than exiting immediately. The first `kubectl get pods`
 taken 15 seconds after deletion (as the guide's own timing suggests) showed
-six Pods — three new, three still `Terminating` — not three. Waiting the
+six Pods (three new, three still `Terminating`), not three. Waiting the
 full grace period out produced the clean three-Pod result the guide shows.
 This is captured directly in `evidence/stage4-observation3-no-identity.txt`.
 
@@ -213,7 +216,7 @@ This is captured directly in `evidence/stage4-observation3-no-identity.txt`.
 ### 3.6 Stage 5: StatefulSets and stable identity
 
 The headless Service was created first (`CLUSTER-IP: None`), then the
-`webnote` StatefulSet. Pod creation stalled part-way through — `webnote-0`
+`webnote` StatefulSet. Pod creation stalled part-way through: `webnote-0`
 came up, but `webnote-1` sat in `ImagePullBackOff` for its `nginx` container,
 with the event log showing:
 
@@ -234,15 +237,15 @@ three node containers directly. (`kind load docker-image`, the tool's own
 documented mechanism, failed with `ctr: content digest ... not found`,
 because this Docker installation uses the containerd image-store backend,
 which keeps a multi-platform manifest list on disk while holding only the
-current platform's actual layer content — `kind load`'s `--all-platforms`
+current platform's actual layer content. `kind load`'s `--all-platforms`
 import then fails looking for blobs that were never pulled. Importing a
 single-platform `docker save` tarball directly sidesteps this.) After the
 import, all three `webnote` Pods, and later the PostgreSQL Pod, pulled
 instantly from the node's local cache.
 
 With the images cached, StatefulSet Pod creation was confirmed ordered
-(each ordinal reaches `Running`/`Ready` before the next is created — visible
-in the event timestamps in `evidence/final-state-events.txt`), and three
+(each ordinal reaches `Running`/`Ready` before the next is created, as the
+event timestamps in `evidence/final-state-events.txt` show), and three
 separate, individually labelled claims were generated from the one
 `volumeClaimTemplate`:
 
@@ -253,9 +256,9 @@ content-webnote-1   Bound   ...   1Gi   standard
 content-webnote-2   Bound   ...   1Gi   standard
 ```
 
-Pod placement was no longer confined to one node — `webnote-0` and
-`webnote-2` landed on `worker-node-1`, `webnote-1` on `worker-node-2` — since
-each ordinal owns its own volume.
+Pod placement was no longer confined to one node: `webnote-0` and
+`webnote-2` landed on `worker-node-1` and `webnote-1` on `worker-node-2`,
+because each ordinal owns its own volume.
 
 DNS resolution of the headless Service returned all three Pod addresses in
 one query, and the per-Pod name resolved to exactly one:
@@ -297,15 +300,15 @@ content-webnote-0 ... content-webnote-1 ... content-webnote-2 ... content-webnot
 ```
 
 Four claims, two Pods. Scaling back up to three, `webnote-2`'s replacement
-reclaimed its original volume — the `created:` timestamp from Stage 5 came
-back exactly (`2026-09-07T16:14:35Z`), proving the ordinal, not the Pod, is
+reclaimed its original volume. The `created:` timestamp from Stage 5 came
+back unchanged (`2026-09-07T16:14:35Z`), showing that the ordinal, not the Pod, is
 what links a replica to its data. (One transient point captured directly in
 `evidence/stage6-scale-back-reclaim.txt`: the very first `wget` immediately
 after `kubectl wait --for=condition=Ready` returned `Connection refused`,
 even though the readiness condition had already reported met. A repeat of
 the same command a moment later succeeded. `kubectl describe pod` showed the
-container had genuinely just started — Ready and "accepting connections"
-are evidently not perfectly simultaneous for a container whose main process
+container had just started, so Ready and "accepting connections"
+are not quite simultaneous for a container whose main process
 takes a moment to bind its listening socket after starting.)
 
 The partitioned rollout was carried out by editing the committed manifest,
@@ -321,7 +324,7 @@ webnote-2   nginx:1.31-alpine
 
 Returning `partition` to `0` completed the rollout in descending order; all
 three Pods finished on `nginx:1.31-alpine`, and `webnote-0`'s `created:`
-timestamp — and even the hand-written note from Stage 5 — survived the
+timestamp, and even the hand-written note from Stage 5, survived the
 image change untouched, with a new `started:` line appended after it.
 
 Deleting the StatefulSet itself removed every Pod but none of the four
@@ -366,9 +369,9 @@ $ kubectl exec postgres-0 -- psql -U taskuser -d tasktracker -c "SELECT count(*)
 
 The recovery log confirmed initialisation was skipped because the data
 directory already held a database (worded slightly differently from the
-guide's example — "PostgreSQL Database directory appears to contain a
+guide's example: "PostgreSQL Database directory appears to contain a
 database; Skipping initialization" rather than the absence of an
-"init process complete" line — but functionally identical evidence of the
+"init process complete" line. It is still the same evidence of the
 same behaviour, from the currently shipping image's entrypoint script).
 Both Service DNS names resolved correctly: `postgres` to its ClusterIP,
 `postgres-0.postgres-headless` directly to the Pod's address.
@@ -380,17 +383,17 @@ Both Service DNS names resolved correctly: `postgres` to its ClusterIP,
 Evidence was captured before any deletion, including a full `pg_dump` of
 `tasktracker` (`evidence/tasktracker-dump.sql`, 100 lines, non-empty).
 Deleting both StatefulSets and both remaining Pods left `kubectl get pods`
-reporting nothing, while `kubectl get pvc` still listed six claims — proof
+reporting nothing, while `kubectl get pvc` still listed six claims. This shows
 that `kubectl delete -f manifests/` can never remove a StatefulSet-generated
 claim, since none was ever declared in a manifest.
 
-`kubectl delete pvc --all` made the two reclaim policies diverge exactly as
+`kubectl delete pvc --all` made the two reclaim policies diverge as
 designed: the four `standard`-class claims and their PVs (and their node
 directories) were fully removed, after the same brief asynchronous delay
-observed in Stage 3, while the two `Retain`-class volumes (the static PV and
+observed in Stage 3. The two `Retain`-class volumes (the static PV and
 the PostgreSQL data volume) became `Released` and kept every byte, including
 the `tasks` table. Deleting the released static PV object removed only the
-API entry — the PostgreSQL data directory was confirmed still present on the
+API entry; the PostgreSQL data directory was confirmed still present on the
 node afterwards. The cluster was then deleted:
 
 ```text
@@ -416,7 +419,7 @@ immediately?**
 The field responsible is `volumeBindingMode` on the StorageClass. The
 `standard` class used in Stage 3 sets `WaitForFirstConsumer`, so the control
 plane refuses to choose or create storage until it knows which node the
-consuming Pod will be scheduled to — choosing earlier risks creating a
+consuming Pod will be scheduled to, because choosing earlier risks creating a
 volume on a node the Pod can never reach. The `manual` name in Stage 2 is
 not a real StorageClass at all (confirmed with `kubectl get storageclass
 manual` returning `NotFound`), so no binding mode ever applied; the claim
@@ -429,9 +432,9 @@ Stage 3's did not, and who would set it?**
 created by hand with `persistentVolumeReclaimPolicy: Retain` set directly on
 it. Stage 3's PV was auto-generated by the `standard` StorageClass, which
 sets `reclaimPolicy: Delete`; the claim itself carries no such field. In a
-real organisation this value is chosen by whoever authors the StorageClass —
-typically a platform or infrastructure team — long before any application
-team creates a claim against it, which is exactly why the class name a
+real organisation this value is chosen by whoever authors the StorageClass
+(typically a platform or infrastructure team), long before any application
+team creates a claim against it, which is why the class name a
 developer picks matters far more than it looks.
 
 **3. Why were all three Stage 4 replicas scheduled onto one node, and what
@@ -441,7 +444,7 @@ and every replica uses that same template, so all three replicas mount the
 identical PVC. That claim is bound to one PV, and `local-path-provisioner`
 backs a PV with a literal directory on one specific node's filesystem
 (observed directly: the claim's underlying PV constrains scheduling via
-node affinity, exactly as Stage 2's static PV did). The scheduler therefore
+node affinity, as Stage 2's static PV did). The scheduler therefore
 has no choice but to place every replica on that one node. On a managed
 cloud cluster the PV would instead be a network-attached zonal disk, which
 most CSI drivers only allow one node to attach at a time; replicas the
@@ -464,8 +467,8 @@ Scaling up to four created a fourth claim (`content-webnote-3`) via the
 left all four claims bound, because `persistentVolumeClaimRetentionPolicy.whenScaled`
 was `Retain` (also the field's default). Scaling back to three recreated
 `webnote-2` and reattached the same `content-webnote-2` claim rather than
-provisioning a new one — proven by the `created:` timestamp returning
-unchanged. The second field, `whenDeleted`, was exercised later in Stage 6
+provisioning a new one, which the unchanged `created:` timestamp
+showed. The second field, `whenDeleted`, was exercised later in Stage 6
 when the whole StatefulSet was deleted: also `Retain` (also the default),
 which is why all four claims remained after the controller itself was gone.
 
@@ -474,13 +477,13 @@ than at the data directory, and what fails if it doesn't?**
 From PostgreSQL 18 onward, the official image places its data directory in
 a version-numbered subdirectory (`/var/lib/postgresql/18/docker`, confirmed
 directly from `$PGDATA` in this run) of the path the volume is mounted at.
-`initdb` refuses to initialise a directory that already contains entries —
+`initdb` refuses to initialise a directory that already contains entries,
 and a freshly provisioned volume commonly does contain entries the volume
 driver itself placed there (e.g. `lost+found`, or nothing at all, depending
 on the backend). Mounting the volume directly at the data directory would
 therefore either fail outright (`initdb` sees a non-empty directory it
 didn't create) or succeed only by accident on a backend that happens to
-provision an empty directory — behaviour that is unreliable across storage
+provision an empty directory. That behaviour is unreliable across storage
 backends. Mounting one level above lets `initdb` create the version-numbered
 subdirectory itself, inside an otherwise-empty mount point, which works
 identically regardless of what the volume driver leaves behind.
@@ -488,46 +491,45 @@ identically regardless of what the volume driver leaves behind.
 **7. Two things a StatefulSet does not provide for a database, and what
 does provide each in production?**
 First, replication: three StatefulSet replicas produce three entirely
-independent volumes and three unrelated data sets (demonstrated directly in
-Stage 4, where three Deployment replicas shared one volume instead — the
-opposite failure — and nothing in either controller establishes a
-replication relationship between members). Real replication and leader
+independent volumes and three unrelated data sets. This is the opposite
+failure to Stage 4, where three Deployment replicas shared one volume.
+Neither controller sets up any replication between the members. Real replication and leader
 election for a specific database is the job of an Operator (Unit II 2.4).
 Second, backup: a Retain-policy volume that survives Pod and even
 StatefulSet deletion is not a backup, because one mistaken `kubectl delete
 pv` (or a lost node) destroys it entirely. A real backup is a copy held
-outside the cluster, which is exactly why Stage 8 captured
-`evidence/tasktracker-dump.sql` with `pg_dump` before any cleanup — the
+outside the cluster, which is why Stage 8 captured
+`evidence/tasktracker-dump.sql` with `pg_dump` before any cleanup. The
 logical dump is the backup, the retained volume is not.
 
 **8. Why were the two Stage 8 PVs `Released` rather than `Available`, and
 what must an administrator do to reuse that storage?**
-`Released` is the `Retain` reclaim policy working exactly as designed:
+`Released` is the `Retain` reclaim policy working as designed:
 Kubernetes will not hand a volume that may still hold one workload's data to
 the next claim that asks for storage, even after the original claim is
-gone — reusing it automatically could silently leak one tenant's data into
-another's Pod. An administrator must act deliberately: either delete the PV
-object outright (as Stage 2 and Stage 8 both did, which deletes only the API
-object and leaves the underlying directory on the node or host untouched),
-or clear the PV's `claimRef` field so it returns to `Available` and can bind
-a new claim while keeping its existing data intact.
+gone. Reusing it automatically could silently leak one tenant's data into
+another's Pod. An administrator must act deliberately, in one of two ways. The first is to
+delete the PV object, as Stage 2 and Stage 8 both did. That deletes only the
+API object and leaves the directory on the node or host untouched. The
+second is to clear the PV's `claimRef` field, so that it returns to
+`Available` and can bind a new claim while keeping its existing data.
 
 ## 5. Reflection
 
 The most instructive obstacle in this practical was not in the Kubernetes
-objects at all — it was the same class of environment fault noted in the
-Practical 1 report, but this time it stalled the very first StatefulSet:
-`webnote-1`'s `nginx` container sat in `ImagePullBackOff` because this
-host's route to some Docker Hub CDN edges over IPv6 is unusable
-(`connect: network is unreachable`), while the host itself pulls the exact
-same image over IPv4 without any trouble. Recognising it as the same fault
+objects at all. It was the same class of environment fault noted in the
+Practical 1 report, but this time it stalled the first StatefulSet:
+`webnote-1`'s `nginx` container sat in `ImagePullBackOff`. This host's
+route to some Docker Hub CDN edges over IPv6 is unusable
+(`connect: network is unreachable`), while the host itself pulls the same
+image over IPv4 without any trouble. Recognising it as the same fault
 family from Practical 1 meant not wasting time suspecting the manifest.
 Fixing it properly this time meant generalising the workaround to every
 image the whole practical needed, up front, rather than reacting to it once
 per Pod: pull each image on the host, then inject it into every node
 container's containerd store directly. The first attempt at this used
 kind's own documented tool, `kind load docker-image`, which failed with
-`ctr: content digest ... not found` — traced to this Docker installation
+`ctr: content digest ... not found`. I traced this to the Docker installation
 using the containerd image-store backend, which records a multi-platform
 manifest list on disk while only ever pulling the current platform's actual
 layer content, so kind's `--all-platforms` import goes looking for blobs
@@ -541,8 +543,8 @@ failed for reasons that were not obvious from their error messages alone.
 
 A second, smaller pattern repeated twice: after deleting a PVC whose class
 has `reclaimPolicy: Delete`, the underlying PV did not disappear instantly.
-It passed through a brief `Released` phase — with the directory still
-present on the node — before `local-path-provisioner`'s asynchronous cleanup
+It passed through a brief `Released` phase, with the directory still
+present on the node, before `local-path-provisioner`'s asynchronous cleanup
 actually removed both, roughly five to ten seconds later. The guide's
 example output shows this as instantaneous; capturing it as a single
 `kubectl get pv` immediately after deletion would have made the reclaim
@@ -557,16 +559,16 @@ by that point a partially-created StatefulSet is already sitting in a mixed
 state that takes longer to reason about than a Pod that simply hasn't been
 created yet.
 
-One thing that remains unclear to me: in Stage 6, the very first request to
+One thing that remains unclear to me: in Stage 6, the first request to
 a freshly `Ready` Pod (`webnote-2`, immediately after `kubectl wait
 --for=condition=Ready`) returned `Connection refused` before an identical
 request a few seconds later succeeded. `kubectl describe pod` showed nothing
-unusual — the container had simply just started. I don't yet fully
-understand the precise gap between the kubelet reporting a Pod condition
-`Ready` and the container's own process being bound and listening on its
-port, and would want to read how the default (absent, in this manifest)
-readiness probe behaves versus an explicit one before relying on
-"Ready" as a synonym for "accepting connections" in a script again.
+unusual: the container had simply just started. I don't yet fully
+understand the gap between the kubelet reporting the Pod as `Ready` and the
+container's process actually listening on its port. This manifest has no
+readiness probe, so before I treat "Ready" as meaning "accepting
+connections" in a script again, I want to read how a Pod behaves with and
+without an explicit one.
 
 ## 6. References
 
