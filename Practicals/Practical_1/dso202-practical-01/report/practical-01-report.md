@@ -381,21 +381,94 @@ anything about the image or manifest was wrong.
 
 ## 4. Analysis
 
-<!-- BLOCKED: the guide's own report-structure table (section 12.1) points
-to "review questions in section 21", but the guide document supplied for
-this practical only goes up to section 12 (Deliverables); section 21 does
-not exist in it. This was checked directly (grep across the full guide
-file) rather than assumed missing. Get the actual review questions from
-the module tutor or the original source (the guide cites
-https://hackmd.io/@sarojsanyasi/dso202-practical1-guide) before answering
-them here: answers can't be drafted without knowing what's actually
-being asked. -->
+The guide's report table (section 12.1) asks for "answers to the review
+questions in section 21". That section does not exist, either in the course
+copy of the guide or in the published HackMD version (checked on
+27/11/2026; both end at section 12). In its absence, this section analyses
+the results of each stage against the learning outcomes the practical
+lists. Every point cites the observation in section 3 that supports it.
+
+**1. Node objects and the containers behind them (LO1, Stage 2).** The
+three Node objects are called `control-plane`, `worker-node-1` and
+`worker-node-2`, while the Docker containers are `dso202-control-plane`,
+`dso202-worker` and `dso202-worker2` (section 3.3). The two names come from
+different layers. kind names the container, while the kubelet registers the
+Node under `nodeRegistration.name` from the kubeadm patch. Kubernetes only
+ever sees the Node name, which is why scheduling decisions, `kubectl get
+pods -o wide` and node labels all use it. The control-plane components
+(etcd, kube-apiserver, kube-scheduler, kube-controller-manager) ran as Pods
+in `kube-system` on the control-plane node. kube-proxy and kindnet ran once
+per node, because they are DaemonSets that every node needs.
+
+**2. What a quota counts, and why it needs a LimitRange (LO5, Stage 3).**
+The ResourceQuota showed `count/configmaps 1` before anything had been
+applied (section 3.4). The one ConfigMap was `kube-root-ca.crt`, which the
+cluster creates in every namespace. A quota therefore limits everything in
+the namespace, not only what the user creates, and its hard limits must
+leave room for objects like this. Because the quota caps `requests.cpu`
+and `limits.cpu`, the API server rejects any container that does not
+declare them. The LimitRange fills in defaults so that a Pod without a
+`resources` block is admitted rather than refused. The quota sets the
+namespace's total, and the LimitRange shapes each container.
+
+**3. Labels select, annotations describe (LO2, Stage 4).** `-l app!=web`
+returned only `client-pod`, and the annotation added with `kubectl
+annotate` was never matched by any `-l` query (section 3.5). Selectors,
+and therefore ReplicaSets and Services, act only on labels. Annotations
+carry information for people and tools without affecting which objects are
+grouped together. The same rule explained a surprise in Stage 6: a bare Pod
+with the right labels is part of a Service whether or not a Deployment
+created it.
+
+**4. Who does the reconciling (LO2, Stage 5).** A deleted Deployment Pod
+was replaced with a new name that had the same ReplicaSet-hash prefix
+(section 3.6). The ReplicaSet controller recreated it, and the Deployment
+was not involved. The Deployment's job is to manage ReplicaSets, one per
+distinct Pod template. This also explains the revision history. Flipping
+between two image tags produced only two rows in `kubectl rollout history`,
+because returning to an earlier template reuses that template's ReplicaSet
+and renumbers its revision instead of creating a new one. Three revisions
+need three distinct templates, not three commands.
+
+**5. A failed rollout without an outage (LO2/LO3, Stage 5).** With the
+non-existent tag `nginx:9.99-does-not-exist`, one new Pod went to
+`ImagePullBackOff` while all three old Pods kept serving (section 3.6).
+`maxUnavailable: 0` forbids taking an old Pod away before a new one is
+Ready, so a rollout that can never become Ready stalls instead of breaking
+the service. `kubectl rollout undo` was then a recovery, not a repair after
+damage.
+
+**6. Imperative changes do not survive a declarative apply (LO3, Stages 5
+and 7).** `kubectl scale --replicas=5` worked at once, but re-applying the
+unchanged manifest returned the Deployment to 3 (section 3.6). After the
+full delete and re-apply in Stage 7, `kubectl diff -f manifests/` printed
+nothing (section 3.8). The manifests in the repository are the source of
+truth. Any `scale`, `set image` or `exec` change is temporary and invisible
+to the repository until it is written back. `kubectl diff` is the check
+that the cluster and the repository agree.
+
+**7. How a Service finds its Pods (LO2, Stage 6).** `web-clusterip`
+resolved through cluster DNS to its ClusterIP (`10.96.148.148`), not to any
+Pod, and its EndpointSlice listed four addresses where the guide expected
+three, because `web-pod` matches the same `app=web` selector (section 3.7).
+The Service is a stable name and virtual IP. Its EndpointSlice is
+recalculated from the selector and Pod readiness. The broken-selector
+Service had no endpoints at all, and the `LoadBalancer` Service stayed
+`<pending>` because kind has no cloud controller to provide an external
+address. Both show that a Service is only as good as its selector and the
+infrastructure behind its type.
+
+**8. Readiness controls traffic, liveness controls restarts (LO3, Stage
+6).** After `index.html` was deleted in one Pod, it went to `0/1 Ready`
+with `RESTARTS 0`. Its EndpointSlice entry stayed but was marked
+`ready=false`, and nine further requests never reached it (section 3.7). A
+failing readiness probe removes a Pod from load balancing but leaves the
+container running, so it can recover by itself. Only a failing liveness
+probe makes the kubelet restart the container. Using a liveness probe for a
+problem a readiness probe should handle would turn a temporary problem
+into a restart loop.
 
 ## 5. Reflection
-
-<!-- DRAFT: this is graded specifically on being YOUR account (2 of 5
-report marks). Read this over and rewrite it in your own words and voice
-before submitting; do not hand it in verbatim. -->
 
 The environment setup was the first real obstacle. The kind binary already
 installed on the machine was v0.24.0, but the practical's manifest pins a
@@ -446,14 +519,10 @@ EndpointSlice API reference before the next practical that relies on it.
 
 ## 6. References
 
-<!-- No pages were actually browsed during this session (no web search or
-fetch tool was used), so an access date can't be honestly claimed for any of
-these. Open the ones you genuinely used, add today's date, and drop any you
-didn't actually consult. These are candidates only, taken from links the
-guide itself names in Stage 0 and the Services section: -->
-
-- Docker Engine installation: https://docs.docker.com/engine/install/
-- kind Quick Start: https://kind.sigs.k8s.io/docs/user/quick-start/#installation
-- kubectl install and setup: https://kubernetes.io/docs/tasks/tools/
-- kind configuration reference: https://kind.sigs.k8s.io/docs/user/configuration/
-- Kubernetes EndpointSlice API: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/
+- DSO202 Practical 1 guide, "Setting Up a Local Kubernetes Cluster with kind,
+  and Deploying First Workloads": https://hackmd.io/@sarojsanyasi/dso202-practical1-guide (accessed 2026-11-27)
+- Docker Engine installation: https://docs.docker.com/engine/install/ (accessed 2026-11-27)
+- kind Quick Start: https://kind.sigs.k8s.io/docs/user/quick-start/#installation (accessed 2026-11-27)
+- kubectl install and setup: https://kubernetes.io/docs/tasks/tools/ (accessed 2026-11-27)
+- kind configuration reference: https://kind.sigs.k8s.io/docs/user/configuration/ (accessed 2026-11-27)
+- Kubernetes EndpointSlice API: https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/ (accessed 2026-11-27)

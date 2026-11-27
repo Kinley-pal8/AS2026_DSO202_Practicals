@@ -191,8 +191,9 @@ Screenshots: `m5-step2-apply`, `m5-step2-synced`, `m5-step2-resources`.
 `replicas: 2` was changed to `replicas: 4` in the local clone, committed as
 `283f538 Scale webapp to 4 replicas` and pushed. Immediately after the push,
 Argo CD still reported `Synced to HEAD (ecedf45)`. It had not looked at
-GitHub yet, because it polls every 3 minutes. A refresh made it fetch the
-new commit:
+GitHub yet. It polls every 120 seconds plus up to 60 seconds of random
+jitter, so at most 3 minutes (the `timeout.reconciliation` setting in the
+`argocd-cm` ConfigMap). A refresh made it fetch the new commit:
 
 ```text
 $ argocd app get my-webapp --refresh
@@ -228,8 +229,9 @@ poll. Self-heal did not restore the pods that were removed. The ReplicaSet
 events show three pods deleted (`6lgck`, `gqq42`, `z66bn`) and three new ones
 created (`cpsph`, `9p4hh`, `bslgq`). Only `zjhsq` survived. A manual scale-down
 therefore still costs a restart of most of the pods. GitOps restores the
-declared state, not the previous pods. `argocd app history` did not change,
-because the self-heal re-applied the revision that was already deployed.
+declared state, not the previous pods. `argocd app history` did not change:
+the self-heal re-applied the revision that was already deployed, and no new
+entry was added for it.
 
 Screenshots: `m5-exp2-self-heal`, `m5-exp2-after`.
 
@@ -287,7 +289,7 @@ held cluster credentials. GitHub was only read from (anonymously, since the
 repository is public), and the only credential used was a GitHub token for
 the push from the laptop. In a push-based pipeline the CI server would need
 a kubeconfig able to change `demo-app`. The cost of pull is latency. A
-commit is not applied until Argo CD next polls, up to 3 minutes. In
+commit is not applied until Argo CD next polls, up to 3 minutes later. In
 Experiment 1 the app sat at `Synced to HEAD (ecedf45)` after the new commit
 was already on GitHub. A refresh or a webhook removes that delay.
 
@@ -359,18 +361,31 @@ If I were doing this again I would add a webhook or a shorter polling
 interval for the demo instead of refreshing by hand. I would also add the
 `resources-finalizer` to the Application so that cleanup is one step.
 
+One thing remains unclear to me: how self-heal is timed and recorded. The
+Argo CD documentation for automated sync says a self-heal sync is retried
+after a "self-heal timeout (5 seconds by default)". The guide also says
+"within 5 seconds". Yet in Experiment 2 the replica count was back to 4
+about one second after my `kubectl scale`. I do not know whether the
+5-second timeout only applies when an earlier self-heal attempt has
+already been made, or whether something else triggered the first sync
+immediately. The self-heal also left no entry in `argocd app history`, so
+apart from the cluster's own events I could not find a record that the
+drift had happened. I would want to read the application controller's
+logs during a repeat of the experiment to see which of its decisions
+produced each sync.
+
 ## 6. References
 
 1. DSO202 Practical 4 guide, "GitOps and Argo CD Lab Guide" (course
-   material).
-2. Argo CD documentation, "Getting Started" and "Installation" (server-side
-   apply for the install manifest): https://argo-cd.readthedocs.io/en/stable/getting_started/
+   material, used throughout the practical).
+2. Argo CD documentation, "Getting Started" (installs with server-side
+   apply because the ApplicationSet CRD exceeds the annotation size limit): https://argo-cd.readthedocs.io/en/stable/getting_started/ (accessed 2026-11-27)
 3. Argo CD documentation, "Automated Sync Policy" (`prune`, `selfHeal`):
-   https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+   https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/ (accessed 2026-11-27)
 4. Argo CD documentation, "App Deletion" (the resources finalizer):
-   https://argo-cd.readthedocs.io/en/stable/user-guide/app_deletion/
-5. OpenGitOps, "GitOps Principles v1.0.0": https://opengitops.dev/
+   https://argo-cd.readthedocs.io/en/stable/user-guide/app_deletion/ (accessed 2026-11-27)
+5. OpenGitOps, home page and the four GitOps principles: https://opengitops.dev/ (accessed 2026-11-27)
 6. Kubernetes documentation, "Server-Side Apply":
-   https://kubernetes.io/docs/reference/using-api/server-side-apply/
-7. Kubernetes documentation, "Service Account tokens" (bound, projected
-   tokens): https://kubernetes.io/docs/concepts/security/service-accounts/
+   https://kubernetes.io/docs/reference/using-api/server-side-apply/ (accessed 2026-11-27)
+7. Kubernetes documentation, "Service Accounts" (how Pods authenticate
+   to the API server with service-account tokens): https://kubernetes.io/docs/concepts/security/service-accounts/ (accessed 2026-11-27)
